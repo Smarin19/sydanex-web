@@ -1,0 +1,522 @@
+@import "tailwindcss";
+
+/*
+ * SYDANEX design tokens. Reasoning, OKLCH sources and contrast measurements: docs/DESIGN.md.
+ * Primitives (n-1..n-12, paper-*) are generated in OKLCH at the navy hue 268 and stored as sRGB hex.
+ * Components use the semantic tokens (bg, surface, fg, muted, action, accent...), never raw hex.
+ */
+@theme {
+  --color-*: initial;
+
+  /* Neutral scale, dark theme. Tinted toward the brand navy (H 268). n-1 is the brand base #0A0F1F. */
+  --color-n-1: #0a0f1f;
+  --color-n-2: #0f1526;
+  --color-n-3: #151b2c;
+  --color-n-4: #1b2132;
+  --color-n-5: #222839;
+  --color-n-6: #2b3141;
+  --color-n-7: #393f50;
+  --color-n-8: #4e5565;
+  --color-n-9: #6e7483;
+  --color-n-10: #8d929f;
+  --color-n-11: #b2b7c3;
+  --color-n-12: #e8ebf4;
+
+  /* Semantic roles (dark). */
+  --color-bg: var(--color-n-1);
+  --color-surface: var(--color-n-2);
+  --color-raised: var(--color-n-3);
+  --color-hover: var(--color-n-4);
+  --color-line: var(--color-n-6);
+  --color-line-strong: var(--color-n-7);
+  --color-field: var(--color-n-9); /* form control borders: 4.08:1 on bg (WCAG 1.4.11) */
+  --color-fg: #f5f7ff; /* headings; brand neutral */
+  --color-text: var(--color-n-12); /* body: 16:1, APCA Lc 94 */
+  --color-muted: #ccd1dd; /* secondary text: 12.5:1, APCA Lc 78 */
+  --color-subtle: var(--color-n-11); /* large or non-essential text only: APCA Lc 63 */
+
+  /* Brand. Blue is the action FILL (white text 5.26:1). Never blue text on the dark background. */
+  --color-action: #1e5bff;
+  --color-action-hover: #154de9;
+  --color-on-action: #ffffff;
+  /* Cyan: data, focus, live paths. #00d1ff for large/graphic use; accent-text for small labels (APCA Lc 82). */
+  --color-accent: #00d1ff;
+  --color-accent-text: #8de3ff;
+  /* Violet: logo gradient and the hero particle field only. */
+  --color-violet: #7a27ff;
+
+  /* Paper section ("¿Te suena?") and light objects. */
+  --color-paper: #f5f7ff;
+  --color-paper-grid: #d7dff4;
+  --color-paper-grid-soft: #e4e9f7;
+  --color-ink: #0a0f1f;
+  --color-ink-muted: #4c556c; /* 6.95:1 on paper */
+  --color-ink-blue: #174bd7; /* blue ink text on paper: 6.49:1 */
+
+  /* Real-world artifacts in the hero chaos (kept muted; they live outside the system). */
+  --color-wa-bubble: #202c33;
+  --color-wa-text: #e9edef;
+  --color-wa-meta: #8696a0;
+  --color-sticky: #f2e6a6;
+  --color-sticky-ink: #2b2a1f;
+
+  /* Form errors on dark: danger-text #ffb4b4 is 11.3:1 on bg, danger-line #ff8a8a is 8.4:1. */
+  --color-danger-text: #ffb4b4;
+  --color-danger-line: #ff8a8a;
+
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  /* Type families come from next/font variables set on <html>. */
+  --font-display: var(--font-hubot), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-mona), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-martian), ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  /* Fluid scale, Utopia method: 360 -> 1440px viewport, ratio 1.2 -> 1.333. */
+  --text-step--2: 0.8125rem;
+  --text-step--2--line-height: 1.35;
+  --text-step--1: 0.875rem;
+  --text-step--1--line-height: 1.45;
+  --text-step-0: clamp(1rem, 0.958rem + 0.185vw, 1.125rem);
+  --text-step-0--line-height: 1.62;
+  --text-step-1: clamp(1.2rem, 1.1rem + 0.444vw, 1.5rem);
+  --text-step-1--line-height: 1.45;
+  --text-step-2: clamp(1.44rem, 1.254rem + 0.828vw, 2rem);
+  --text-step-2--line-height: 1.2;
+  --text-step-3: clamp(1.728rem, 1.416rem + 1.388vw, 2.665rem);
+  --text-step-3--line-height: 1.12;
+  --text-step-4: clamp(2.074rem, 1.581rem + 2.19vw, 3.552rem);
+  --text-step-4--line-height: 1.06;
+  --text-step-5: clamp(2.488rem, 1.74rem + 3.328vw, 4.735rem);
+  --text-step-5--line-height: 1.02;
+  --text-step-hero: clamp(2.25rem, 1.5rem + 2.9vw, 4.25rem);
+  --text-step-hero--line-height: 1.02;
+
+  /* Motion. Emil Kowalski's curves: strong ease-out for UI, ease-in-out for on-screen movement. */
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out-strong: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* One radius system: controls 6px, containers 10px. Nothing is pill-shaped. */
+  --radius-control: 6px;
+  --radius-panel: 10px;
+
+  --breakpoint-xs: 26rem;
+}
+
+/* z-index scale (no arbitrary z values in components). */
+:root {
+  --z-canvas: 0;
+  --z-content: 10;
+  --z-header: 40;
+  --z-menu: 50;
+  --z-preloader: 60;
+  --z-skip: 70;
+  --header-h: 4rem;
+  --section-y: clamp(5rem, 3rem + 7vw, 10rem);
+  --gutter: clamp(1.25rem, 0.6rem + 3vw, 3rem);
+  color-scheme: dark;
+  --focus: var(--color-accent);
+}
+
+@layer base {
+  html {
+    background: var(--color-bg);
+    color: var(--color-text);
+    scroll-padding-top: calc(var(--header-h) + 1rem);
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    scrollbar-color: var(--color-n-7) var(--color-n-1);
+  }
+  body {
+    font-family: var(--font-sans);
+    font-size: var(--text-step-0);
+    line-height: var(--text-step-0--line-height);
+    letter-spacing: 0.003em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-kerning: normal;
+    caret-color: var(--color-accent);
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    color: var(--color-fg);
+    text-wrap: balance;
+    font-weight: 640;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  ::selection {
+    background: var(--color-action);
+    color: var(--color-on-action);
+  }
+  a {
+    text-underline-offset: 0.22em;
+    text-decoration-thickness: 1px;
+  }
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+  [data-theme="paper"] {
+    --focus: var(--color-action);
+    color-scheme: light;
+    color: var(--color-ink);
+  }
+  [data-theme="paper"] ::selection {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  .container-page {
+    width: 100%;
+    max-width: 80rem;
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+  .section {
+    padding-block: var(--section-y);
+  }
+
+  /* Display type uses the width axis: normal on mobile for long Spanish words, wide on desktop. */
+  .display-wide {
+    font-stretch: 100%;
+  }
+  @media (min-width: 64rem) {
+    .display-wide {
+      font-stretch: 112%;
+    }
+  }
+
+  /* Buttons: press feedback 160ms ease-out, hover only on fine pointers. */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    min-height: 3rem;
+    padding-inline: 1.35rem;
+    border-radius: var(--radius-control);
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: var(--text-step--1);
+    line-height: 1;
+    letter-spacing: 0.005em;
+    white-space: nowrap;
+    text-decoration: none;
+    transition:
+      transform 160ms var(--ease-out-strong),
+      background-color 200ms ease,
+      border-color 200ms ease,
+      color 200ms ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn:active {
+    transform: scale(0.97);
+  }
+  .btn-primary {
+    background: var(--color-action);
+    color: var(--color-on-action);
+  }
+  .btn-secondary {
+    border: 1px solid var(--color-n-8);
+    color: var(--color-fg);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover {
+      background: var(--color-action-hover);
+    }
+    .btn-secondary:hover {
+      border-color: var(--color-n-10);
+      background: var(--color-n-3);
+    }
+  }
+  .btn[disabled] {
+    opacity: 0.55;
+    pointer-events: none;
+  }
+
+  .link-quiet {
+    color: var(--color-muted);
+    text-decoration: none;
+    transition: color 160ms ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .link-quiet:hover {
+      color: var(--color-fg);
+    }
+  }
+
+  .sr-only-focusable:not(:focus):not(:focus-within) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------
+ * Preloader. Server-rendered so it paints instantly; the inline script in <head> marks repeat
+ * visits / reduced motion with data-preloader="skip" before first paint. Without JS it never shows.
+ * A CSS failsafe hides it after 2.6s even if the client bundle fails.
+ * ------------------------------------------------------------------------------------------- */
+.preloader {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-preloader);
+  display: grid;
+  place-items: center;
+  background: var(--color-bg);
+  animation: preloader-failsafe 0.3s ease 2.6s forwards;
+  transition:
+    opacity 520ms var(--ease-out-strong),
+    clip-path 620ms var(--ease-in-out-strong),
+    visibility 0s linear 620ms;
+  clip-path: inset(0 0 0 0);
+}
+html:not([data-js]) .preloader,
+html[data-preloader="skip"] .preloader {
+  display: none;
+}
+.preloader[data-state="exit"] {
+  opacity: 0;
+  clip-path: inset(0 0 100% 0);
+  visibility: hidden;
+}
+.preloader-stroke {
+  fill: none;
+  stroke: var(--color-n-10);
+  stroke-width: 0.9;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: preloader-draw 820ms var(--ease-in-out-strong) forwards;
+}
+.preloader-stroke:nth-child(2) {
+  animation-delay: 90ms;
+}
+.preloader-stroke:nth-child(3) {
+  animation-delay: 180ms;
+}
+.preloader-stroke:nth-child(4) {
+  animation-delay: 270ms;
+}
+.preloader-fill {
+  opacity: 0;
+  animation: preloader-fill 380ms var(--ease-out-strong) 760ms forwards;
+}
+.preloader-line {
+  opacity: 0;
+  animation: preloader-fill 400ms var(--ease-out-strong) 200ms forwards;
+}
+@keyframes preloader-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes preloader-fill {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes preloader-failsafe {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* Hero headline reveal: hidden only while the preloader hands off to it (JS on, first visit),
+ * revealed by GSAP SplitText; failsafe after 3s. Repeat visits paint it immediately (LCP). */
+html[data-js]:not([data-preloader="skip"]) [data-hero-reveal] {
+  visibility: hidden;
+  animation: reveal-failsafe 0s linear 3s forwards;
+}
+html[data-js]:not([data-preloader="skip"]) [data-hero-reveal][data-revealed] {
+  visibility: visible;
+  animation: none;
+}
+@keyframes reveal-failsafe {
+  to {
+    visibility: visible;
+  }
+}
+
+/* Hero: the scroll track only exists when the particle story can play. */
+.hero-track {
+  height: 190svh;
+}
+@media (max-width: 47.99rem) {
+  .hero-track {
+    height: 165svh;
+  }
+}
+.hero-static-mark {
+  display: none;
+}
+html:not([data-js]) .hero-track,
+[data-hero-mode="static"].hero-track {
+  height: auto;
+}
+html:not([data-js]) .hero-static-mark,
+[data-hero-mode="static"] .hero-static-mark {
+  display: block;
+}
+html:not([data-js]) .hero-fragments,
+[data-hero-mode="static"] .hero-fragments {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-track {
+    height: auto;
+  }
+  .hero-static-mark {
+    display: block;
+  }
+  .hero-fragments {
+    display: none;
+  }
+}
+
+/* Idle drift of the chaos fragments (inner element; GSAP owns the outer transform). */
+.fragment-drift {
+  animation: fragment-drift var(--drift-dur, 9s) ease-in-out infinite alternate;
+  animation-delay: var(--drift-delay, 0s);
+}
+@keyframes fragment-drift {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(var(--rot, 0deg));
+  }
+  100% {
+    transform: translate3d(var(--dx, 10px), var(--dy, -14px), 0) rotate(calc(var(--rot, 0deg) + 2deg));
+  }
+}
+[data-motion-paused] .fragment-drift,
+[data-motion-paused] .beam-pulse,
+[data-motion-paused] .marquee-track {
+  animation-play-state: paused;
+}
+
+/* Living system beams. */
+.beam-base {
+  fill: none;
+  stroke: var(--color-n-7);
+  stroke-width: 1.25;
+  transition: stroke 300ms ease, opacity 300ms ease;
+}
+.beam-base[data-active="true"] {
+  stroke: color-mix(in oklab, var(--color-accent) 55%, var(--color-n-7));
+}
+.beam-draw {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  transition: stroke-dashoffset 1100ms var(--ease-in-out-strong);
+}
+[data-visible="true"] .beam-draw {
+  stroke-dashoffset: 0;
+}
+.beam-pulse {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-dasharray: 7 93;
+  stroke-dashoffset: 100;
+  opacity: 0;
+  transition: opacity 300ms ease;
+  animation: beam-flow var(--beam-dur, 2.6s) linear infinite;
+  animation-delay: var(--beam-delay, 0s);
+}
+.beam-pulse[data-active="true"] {
+  opacity: 1;
+}
+@keyframes beam-flow {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Client logo marquee. */
+.marquee-track {
+  animation: marquee 38s linear infinite;
+}
+@keyframes marquee {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* FAQ: native <details>, height animated where the browser supports it. */
+.faq-item {
+  interpolate-size: allow-keywords;
+}
+.faq-item::details-content {
+  block-size: 0;
+  overflow: clip;
+  transition:
+    block-size 320ms var(--ease-out-strong),
+    content-visibility 320ms allow-discrete;
+}
+.faq-item[open]::details-content {
+  block-size: auto;
+}
+.faq-item summary::-webkit-details-marker {
+  display: none;
+}
+.faq-item summary {
+  list-style: none;
+}
+.faq-icon {
+  transition: transform 220ms var(--ease-out-strong);
+}
+.faq-item[open] .faq-icon {
+  transform: rotate(45deg);
+}
+
+/* Squared notebook paper. */
+.paper-grid {
+  background-color: var(--color-paper);
+  background-image:
+    linear-gradient(var(--color-paper-grid-soft) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-paper-grid-soft) 1px, transparent 1px);
+  background-size: 28px 28px;
+  background-position: -1px -1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .marquee-track {
+    animation: none;
+  }
+  .beam-pulse {
+    animation: none;
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+  .beam-draw {
+    stroke-dashoffset: 0;
+    transition: none;
+  }
+}
