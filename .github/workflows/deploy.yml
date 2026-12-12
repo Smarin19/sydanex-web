@@ -20,6 +20,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          # Full history so the pre-3D snapshot (v1) can be built alongside the current site.
+          fetch-depth: 0
 
       - name: Set up Node
         uses: actions/setup-node@v5
@@ -47,6 +50,20 @@ jobs:
           NEXT_PUBLIC_NOINDEX: "true"
           # Absolute URL used for canonical, Open Graph and sitemap links.
           NEXT_PUBLIC_SITE_URL: ${{ steps.pages.outputs.base_url }}
+
+      # Temporary: publish the first preview (before the 3D Núcleo, commit b0713f6) at /v1/
+      # so the founders can compare both directions. Remove once they pick one.
+      - name: Build pre-3D snapshot (v1)
+        run: |
+          git worktree add "$RUNNER_TEMP/v1" b0713f6
+          cd "$RUNNER_TEMP/v1"
+          npm ci
+          npm run build
+          cp -r out "$GITHUB_WORKSPACE/out/v1"
+        env:
+          NEXT_PUBLIC_BASE_PATH: /sydanex-web/v1
+          NEXT_PUBLIC_NOINDEX: "true"
+          NEXT_PUBLIC_SITE_URL: ${{ steps.pages.outputs.base_url }}/v1
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v4
