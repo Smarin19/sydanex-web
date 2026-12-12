@@ -293,9 +293,9 @@ export const es = {
       },
       {
         key: "daniel",
-        name: "Daniel",
-        role: "Marketing, pauta y crecimiento",
-        bio: "Se encarga de que los clientes te encuentren: campañas, pauta y captación. Su trabajo es que cada lead llegue ordenado a tu sistema.",
+        name: "Daniel Borrero",
+        role: "Producción audiovisual, contenido y campañas",
+        bio: "Creador audiovisual con 4 años en comunicación visual y producción de contenido. Ha hecho videos comerciales, contenido para redes, campañas publicitarias y estrategias visuales para empresas, marcas y emprendimientos. En SYDANEX se encarga de que tu negocio se vea bien y de que los clientes te encuentren.",
       },
     ] as const,
   },
