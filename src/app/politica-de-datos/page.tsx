@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft } from "@phosphor-icons/react/dist/ssr";
 import { Footer } from "@/components/sections/Footer";
 import { Header } from "@/components/sections/Header";
 import { copy, fmt, site } from "@/content";
@@ -27,19 +26,26 @@ export default function PrivacyPage() {
     <>
       <Header home={false} />
       <main id="contenido" tabIndex={-1} className="outline-none">
-        <article className="container-page pb-24 pt-[calc(var(--header-h)+3.5rem)] md:pb-32">
+        <article className="page pb-24 pt-[calc(var(--header-h)+56px)] md:pb-32">
           <div className="max-w-[68ch]">
-            <Link href="/" className="link-quiet inline-flex items-center gap-2 text-step--1">
-              <ArrowLeft aria-hidden size={16} />
+            <Link href="/" prefetch={false} className="link-quiet inline-flex min-h-11 items-center gap-3 t-small">
+              <svg aria-hidden width="14" height="10" viewBox="0 0 14 10" fill="none" stroke="currentColor" strokeWidth="1">
+                <path d="M13 5H1m4-4L1 5l4 4" />
+              </svg>
               {p.back}
             </Link>
-            <h1 className="mt-8 text-step-3 text-fg">{p.title}</h1>
-            <p className="mt-3 text-step--1 text-subtle">{fmt(p.updated, vars)}</p>
-            <div className="mt-12 space-y-10">
-              {p.sections.map((section) => (
-                <section key={section.title}>
-                  <h2 className="text-step-1 text-fg">{section.title}</h2>
-                  <p className="mt-3 text-step-0 leading-relaxed text-muted">{fmt(section.body, vars)}</p>
+            <h1 className="t-h2 mt-8">{p.title}</h1>
+            <p className="mt-4 t-micro text-subtle">{fmt(p.updated, vars)}</p>
+            <div className="mt-12 border-t border-line">
+              {p.sections.map((section, i) => (
+                <section key={section.title} className="grid gap-x-6 border-b border-line py-8 sm:grid-cols-[56px_1fr]">
+                  <span aria-hidden className="t-mono text-[12px] text-subtle">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <div>
+                    <h2 className="t-h3">{section.title}</h2>
+                    <p className="mt-3 text-muted">{fmt(section.body, vars)}</p>
+                  </div>
                 </section>
               ))}
             </div>

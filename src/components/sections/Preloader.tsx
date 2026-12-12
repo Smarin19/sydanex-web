@@ -1,24 +1,25 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { LogoMark } from "@/components/brand/LogoMark";
-import { MARK_VIEWBOX, markPaths } from "@/components/brand/mark-geometry";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { plates } from "@/content/nucleo";
 import { onHeroReady, signalIntroDone } from "@/lib/intro";
+import { onLoadProgress } from "@/lib/nucleo-state";
 
-const MIN_MS = 1000;
-const MAX_MS = 1500;
+const MAX_MS = 1800;
+const MIN_MS = 700;
 const SESSION_KEY = "sx-intro";
 
 /**
- * The S draws itself while the page gets ready (fonts + the hero's first frame), then wipes away
- * and hands off to the headline. At least 1s so it never flashes, at most 1.5s so it never blocks.
- * Skipped on repeat visits in the session and with reduced motion (decided before first paint by
- * the inline script in layout.tsx). The content underneath is always in the HTML.
+ * Six 1px hairlines stack from the bottom, one per plate (widths true to the plate diameters), while a
+ * Martian Mono % shows real progress: fonts, the 3D chunk, the scene, shader compile, first frame.
+ * Exits when the Núcleo has drawn its first frame, never later than 1.8s, then crossfades (400ms) into
+ * the page. Skipped on repeat visits in the session and with reduced motion (decided before first
+ * paint by the inline script in layout.tsx). The content underneath is always in the HTML.
  */
 export function Preloader({ line }: { line: string }) {
   const [state, setState] = useState<"show" | "exit" | "gone">("show");
+  const pctRef = useRef<HTMLSpanElement>(null);
   const exited = useRef(false);
-  const exitRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     const html = document.documentElement;
@@ -28,13 +29,12 @@ export function Preloader({ line }: { line: string }) {
       try {
         sessionStorage.setItem(SESSION_KEY, "1");
       } catch {}
+      if (pctRef.current) pctRef.current.textContent = "100";
       setState("exit");
       html.style.removeProperty("overflow");
       signalIntroDone();
-      window.setTimeout(() => setState("gone"), 700);
+      window.setTimeout(() => setState("gone"), 450);
     };
-
-    exitRef.current = exit;
 
     if (html.dataset.preloader === "skip") {
       exited.current = true;
@@ -46,44 +46,42 @@ export function Preloader({ line }: { line: string }) {
 
     html.style.overflow = "hidden";
     const start = performance.now();
-    let heroReady = false;
-    let fontsReady = false;
-    const check = () => {
-      if (heroReady && fontsReady) {
-        const wait = Math.max(0, MIN_MS - (performance.now() - start));
-        window.setTimeout(exit, wait);
-      }
-    };
-    const off = onHeroReady(() => {
-      heroReady = true;
-      check();
+    const offProgress = onLoadProgress((p) => {
+      if (pctRef.current && !exited.current) pctRef.current.textContent = String(Math.round(p * 100)).padStart(2, "0");
     });
-    document.fonts?.ready.then(() => {
-      fontsReady = true;
-      check();
+    const offReady = onHeroReady(() => {
+      window.setTimeout(exit, Math.max(0, MIN_MS - (performance.now() - start)));
     });
     const cap = window.setTimeout(exit, MAX_MS);
     return () => {
-      off();
+      offProgress();
+      offReady();
       window.clearTimeout(cap);
       html.style.removeProperty("overflow");
     };
   }, []);
 
   if (state === "gone") return null;
+  const widest = Math.max(...plates.map((p) => p.radius));
 
   return (
-    <div className="preloader" data-state={state} aria-hidden="true" onClick={() => exitRef.current()}>
-      <div className="flex flex-col items-center gap-7">
-        <div className="relative h-24 md:h-28">
-          <svg viewBox={MARK_VIEWBOX} className="h-full w-auto overflow-visible">
-            {Object.values(markPaths).map((d) => (
-              <path key={d} d={d} pathLength={1} className="preloader-stroke" />
-            ))}
-          </svg>
-          <LogoMark className="preloader-fill absolute inset-0 h-full w-auto" />
+    <div className="preloader" data-state={state} aria-hidden="true">
+      <div className="flex w-[min(260px,60vw)] flex-col items-center">
+        <div className="flex w-full flex-col-reverse items-center gap-[7px]">
+          {[...plates].reverse().map((p, i) => (
+            <span
+              key={p.id}
+              className="preloader-line block"
+              style={{ width: `${(p.radius / widest) * 100}%`, "--i": i } as CSSProperties}
+            />
+          ))}
         </div>
-        <p className="preloader-line font-mono text-step--1 tracking-[0.04em] text-muted">{line}</p>
+        <p className="mt-10 flex w-full items-baseline justify-between t-micro text-[rgb(245_247_255/0.5)]">
+          <span>{line}</span>
+          <span className="t-mono text-[rgb(245_247_255/0.85)]">
+            <span ref={pctRef}>00</span>%
+          </span>
+        </p>
       </div>
     </div>
   );

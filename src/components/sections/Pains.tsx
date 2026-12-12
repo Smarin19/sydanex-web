@@ -1,46 +1,37 @@
 import { copy } from "@/content";
+import { RevealHeading } from "@/components/ui/RevealHeading";
+import { SectionIndex } from "@/components/ui/SectionIndex";
+import { NucleoAnchor } from "@/components/ui/NucleoAnchor";
+import { PainRows } from "./PainRows";
 
 /**
- * "¿Te suena?": the one light section. Squared notebook paper, because this is where the chaos lives
- * (the notebook, the Excel, the WhatsApp). Each pain is a line on an owner's to-do list.
+ * "¿Te suena?" (03 §5.9 Pains): dark. The Núcleo shrinks to columns 9-12 and goes back toward chaos:
+ * the plate that fixes the pain in view slips out of register. Rows are static; the H2 is the
+ * section's one entrance (T1).
  */
 export function Pains() {
   const p = copy.pains;
   return (
-    <section
-      aria-labelledby="dolores-title"
-      data-theme="paper"
-      className="paper-grid section relative overflow-hidden text-ink"
-    >
-      <div className="container-page grid gap-12 md:grid-cols-12 md:gap-8">
-        <div className="md:col-span-5">
-          <div className="md:sticky md:top-[calc(var(--header-h)+3rem)]">
-            <h2 id="dolores-title" className="display-wide text-step-5 font-[700] tracking-[-0.03em] text-ink">
+    <section id="dolores" aria-labelledby="dolores-title" className="section">
+      <div className="page">
+        <SectionIndex id="dolores" />
+        <div className="grid-page mt-12 lg:mt-16">
+          <div className="col-span-4 sm:col-span-8 lg:col-span-7">
+            <RevealHeading id="dolores-title" className="t-h2">
               {p.title}
-            </h2>
-            <p className="mt-5 max-w-[24rem] text-step-1 text-ink-muted">{p.intro}</p>
+            </RevealHeading>
+            <p className="t-body-l mt-8 max-w-[44ch] text-muted">{p.intro}</p>
+            <PainRows />
+            <p className="t-h3 mt-16 max-w-[30ch]">
+              <span className="text-muted">{p.closing[0]}</span> {p.closing[1]}
+            </p>
+          </div>
+          <div className="relative hidden lg:col-span-4 lg:col-start-9 lg:block">
+            <div className="sticky top-[calc(var(--header-h)+12svh)] h-[64svh]">
+              <NucleoAnchor kind="pains" className="h-full w-full" />
+            </div>
           </div>
         </div>
-        <ul className="md:col-span-7 md:pt-3">
-          {p.items.map((item) => (
-            <li key={item.title} className="flex gap-4 py-6 first:pt-0 md:gap-6 md:py-8">
-              <span
-                aria-hidden
-                className="mt-[0.42em] block size-[1.05rem] shrink-0 rounded-[2px] border-[1.5px] border-ink-blue md:size-5"
-              />
-              <div>
-                <h3 className="font-display text-step-3 font-[620] leading-[1.1] tracking-[-0.015em] text-ink">
-                  {item.title}
-                </h3>
-                <p className="mt-2 text-step-0 text-ink-muted">{item.detail}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-        <p className="font-display text-step-3 font-[620] leading-[1.15] tracking-[-0.015em] md:col-span-10 md:col-start-1 md:mt-10">
-          <span className="text-ink-muted">{p.closing[0]}</span>{" "}
-          <span className="text-ink-blue">{p.closing[1]}</span>
-        </p>
       </div>
     </section>
   );

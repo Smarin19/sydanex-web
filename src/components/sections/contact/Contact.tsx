@@ -1,64 +1,112 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useRef, useState, type FormEvent } from "react";
-import { WhatsappLogo } from "@phosphor-icons/react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { copy, fmt, site } from "@/content";
 import { painOrder } from "@/content/system";
+import { requestPulse } from "@/lib/nucleo-state";
 import { usePain } from "@/lib/stores";
 import { whatsappUrl } from "@/lib/whatsapp";
 import { cn } from "@/lib/cn";
+import { NucleoAnchor } from "@/components/ui/NucleoAnchor";
 import { RevealHeading } from "@/components/ui/RevealHeading";
+import { SectionIndex } from "@/components/ui/SectionIndex";
+import { NucleoDrawing } from "@/components/sections/nucleo/NucleoDrawing";
 
-type Errors = Partial<Record<"name" | "phone" | "consent" | "network", string>>;
+type Field = "name" | "contact" | "business" | "team" | "consent";
+type Errors = Partial<Record<Field | "network", string>>;
 type Status = "idle" | "sending" | "done-mailto" | "done-endpoint";
+type Values = { name: string; contact: string; business: string; team: string; consent: boolean };
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const PHONE = /^[\d\s+()-]+$/;
+
+function contactOk(v: string) {
+  const s = v.trim();
+  if (EMAIL.test(s)) return true;
+  const digits = s.replace(/\D/g, "");
+  return PHONE.test(s) && digits.length >= 7 && digits.length <= 15;
+}
+
+function validate(v: Values): Errors {
+  const c = copy.contact.errors;
+  const e: Errors = {};
+  if (!v.name.trim()) e.name = c.name;
+  if (!contactOk(v.contact)) e.contact = c.contact;
+  if (!v.business.trim()) e.business = c.business;
+  if (!v.team) e.team = c.team;
+  if (!v.consent) e.consent = c.consent;
+  return e;
+}
+
+const order: Field[] = ["name", "contact", "business", "team", "consent"];
 
 /**
- * Final CTA. The pain picked in "Sistema vivo" (shared store) prefills the WhatsApp message; the
- * form is a static-site form: JSON POST to site.formEndpoint when configured, otherwise mailto:.
- * Includes the Ley 1581 de 2012 data-processing consent.
+ * Two-step form (03 §3 C5). Step 1 is one tap (the pain, shared with the picker above); step 2 asks
+ * four short fields plus the Ley 1581 consent. When the form becomes valid, and again on submit, the
+ * Núcleo next to it pulses once (its cyan channel runs top to bottom).
+ * Static-site delivery: JSON POST to site.formEndpoint when configured, otherwise mailto:. Without JS
+ * both steps show and the form posts through the visitor's mail app.
  */
 export function Contact() {
   const c = copy.contact;
   const [pain, setPain] = usePain();
+  const [step, setStep] = useState<1 | 2>(1);
+  const [values, setValues] = useState<Values>({ name: "", contact: "", business: "", team: "", consent: false });
   const [errors, setErrors] = useState<Errors>({});
   const [status, setStatus] = useState<Status>("idle");
-  const formRef = useRef<HTMLFormElement>(null);
   const uid = useId();
-  const ids = {
-    name: `${uid}-name`,
-    company: `${uid}-company`,
-    phone: `${uid}-phone`,
-    message: `${uid}-message`,
-    consent: `${uid}-consent`,
-  };
+  const step2Ref = useRef<HTMLParagraphElement>(null);
+  const step1Ref = useRef<HTMLFieldSetElement>(null);
+  const wasValid = useRef(false);
+  const moved = useRef(false);
 
   const painText = copy.system.pains[pain];
   const message = pain === "all" ? c.messageAll : fmt(c.messagePain, { pain: painText.short });
+  const ids = Object.fromEntries(order.map((k) => [k, `${uid}-${k}`])) as Record<Field, string>;
+
+  const valid = Object.keys(validate(values)).length === 0;
+  useEffect(() => {
+    if (valid && !wasValid.current) requestPulse();
+    wasValid.current = valid;
+  }, [valid]);
+
+  useEffect(() => {
+    if (!moved.current) return;
+    if (step === 2) step2Ref.current?.focus();
+    else step1Ref.current?.querySelector<HTMLInputElement>("input:checked")?.focus();
+  }, [step]);
+
+  function go(next: 1 | 2) {
+    moved.current = true;
+    setStep(next);
+  }
+
+  function set<K extends keyof Values>(key: K, value: Values[K]) {
+    setValues((v) => ({ ...v, [key]: value }));
+    if (errors[key]) setErrors((e) => ({ ...e, [key]: undefined }));
+  }
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = e.currentTarget;
-    const data = new FormData(form);
-    const name = String(data.get("nombre") ?? "").trim();
-    const company = String(data.get("empresa") ?? "").trim();
-    const phone = String(data.get("whatsapp") ?? "").trim();
-    const note = String(data.get("mensaje") ?? "").trim();
-    const consent = data.get("autorizacion") === "si";
-    const digits = phone.replace(/\D/g, "");
-
-    const next: Errors = {};
-    if (!name) next.name = c.errors.name;
-    if (digits.length < 7 || digits.length > 15 || /[^\d\s+()-]/.test(phone)) next.phone = c.errors.phone;
-    if (!consent) next.consent = c.errors.consent;
+    const next = validate(values);
     setErrors(next);
-    if (Object.keys(next).length > 0) {
-      const first = (["name", "phone", "consent"] as const).find((k) => next[k]);
-      if (first) document.getElementById(ids[first])?.focus();
+    const first = order.find((k) => next[k]);
+    if (first) {
+      if (step === 1) go(2);
+      requestAnimationFrame(() => document.getElementById(ids[first])?.focus());
       return;
     }
+    requestPulse();
 
-    const payload = { nombre: name, empresa: company, whatsapp: phone, mensaje: note, dolor: painText.label, autorizacion: true };
+    const payload = {
+      nombre: values.name.trim(),
+      contacto: values.contact.trim(),
+      negocio: values.business.trim(),
+      equipo: values.team,
+      dolor: painText.label,
+      autorizacion: true,
+    };
     if (site.formEndpoint) {
       setStatus("sending");
       try {
@@ -69,7 +117,6 @@ export function Contact() {
         });
         if (!res.ok) throw new Error(String(res.status));
         setStatus("done-endpoint");
-        form.reset();
       } catch {
         setStatus("idle");
         setErrors({ network: c.errors.network });
@@ -78,203 +125,240 @@ export function Contact() {
     }
 
     const body = [
-      `${c.fields.name}: ${name}`,
-      `${c.fields.company}: ${company || "-"}`,
-      `${c.fields.phone}: ${phone}`,
-      `${copy.system.legend} ${painText.label}`,
-      note ? `${c.fields.message} ${note}` : "",
+      `${c.fields.name}: ${payload.nombre}`,
+      `${c.fields.contact}: ${payload.contacto}`,
+      `${c.fields.business}: ${payload.negocio}`,
+      `${c.fields.team} ${payload.equipo}`,
+      `${c.painLegend} ${payload.dolor}`,
       "",
-      c.consent.replace(/ y la$/, "."),
-    ]
-      .filter(Boolean)
-      .join("\n");
+      `${c.consent} ${c.consentLink}.`,
+    ].join("\n");
     window.location.href = `mailto:${site.contact.email}?subject=${encodeURIComponent(c.mailSubject)}&body=${encodeURIComponent(body)}`;
     setStatus("done-mailto");
   }
 
-  const field =
-    "mt-2 w-full rounded-[var(--radius-control)] border border-field bg-bg px-3.5 py-3 text-step-0 text-fg transition-[border-color,box-shadow] duration-150 placeholder:text-subtle hover:border-n-10 focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 aria-[invalid=true]:border-danger-line";
+  const describe = (k: Field, hint?: boolean) =>
+    [hint ? `${ids[k]}-hint` : "", errors[k] ? `${ids[k]}-err` : ""].filter(Boolean).join(" ") || undefined;
+  const errorLine = (k: Field) =>
+    errors[k] ? (
+      <p id={`${ids[k]}-err`} className="mt-2 t-small text-danger-text">
+        {errors[k]}
+      </p>
+    ) : null;
+  const label = "block t-small font-medium text-fg";
 
   return (
-    <section id="contacto" aria-labelledby="contacto-title" className="section border-t border-line">
-      <div className="container-page grid gap-14 lg:grid-cols-12 lg:gap-12">
-        <div className="lg:col-span-6">
-          <RevealHeading id="contacto-title" className="display-wide text-step-5 font-[700] tracking-[-0.03em]">
-            {c.title}
-          </RevealHeading>
-          <p className="mt-5 max-w-[32rem] text-step-1 text-muted">
-            {fmt(c.intro, { responseTime: site.responseTime })}
-          </p>
+    <section id="contacto" aria-labelledby="contacto-title" className="section">
+      <div className="page">
+        <SectionIndex id="contacto" />
+        <div className="grid-page mt-12 gap-y-14 lg:mt-16">
+          <div className="col-span-4 sm:col-span-8 lg:col-span-7">
+            <RevealHeading id="contacto-title" className="t-h2 max-w-[16ch]">
+              {c.title}
+            </RevealHeading>
+            <p className="t-body-l mt-8 max-w-[44ch] text-muted">{c.intro}</p>
 
-          <fieldset className="mt-10">
-            <legend className="text-step--1 font-semibold text-fg">{c.painLegend}</legend>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {painOrder.map((id) => (
-                <label
-                  key={id}
-                  className={cn(
-                    "cursor-pointer rounded-[var(--radius-control)] border px-3 py-2 text-step--2 font-medium transition-[background-color,border-color,color,transform] duration-200 active:scale-[0.97]",
-                    "has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent",
-                    pain === id ? "border-accent bg-raised text-fg" : "border-line-strong text-muted hover:text-fg",
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name="dolor-contacto"
-                    value={id}
-                    checked={pain === id}
-                    onChange={() => setPain(id)}
-                    className="sr-only"
-                  />
-                  {copy.system.pains[id].label}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-
-          <figure className="mt-7 max-w-[34rem]">
-            <figcaption className="text-step--2 text-muted">{c.messageLabel}</figcaption>
-            <blockquote
-              aria-live="polite"
-              className="mt-2 rounded-[10px] rounded-tr-[2px] border border-line-strong bg-raised px-4 py-3.5 text-step-0 text-text"
+            <form
+              noValidate
+              onSubmit={onSubmit}
+              action={`mailto:${site.contact.email}?subject=${encodeURIComponent(c.mailSubject)}`}
+              method="post"
+              encType="text/plain"
+              aria-labelledby="contacto-title"
+              className="mt-12 max-w-[640px]"
             >
-              {message}
-            </blockquote>
-          </figure>
+              <div aria-hidden className="flex items-center gap-4 t-micro text-subtle">
+                <span className="t-mono">{step === 1 ? c.step1 : c.step2}</span>
+                <span className="flex flex-1 gap-1">
+                  <span className="h-px flex-1 bg-[var(--line-3)]" />
+                  <span className={cn("h-px flex-1 transition-colors duration-[320ms]", step === 2 ? "bg-[var(--line-3)]" : "bg-[var(--line-2)]")} />
+                </span>
+              </div>
 
-          <a
-            href={whatsappUrl(message)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn btn-primary mt-7"
-          >
-            <WhatsappLogo aria-hidden size={20} />
-            {c.whatsappCta}
-            <span className="sr-only">{copy.a11y.newTab}</span>
-          </a>
-        </div>
-
-        <div className="lg:col-span-5 lg:col-start-8">
-          <form
-            ref={formRef}
-            noValidate
-            onSubmit={onSubmit}
-            aria-labelledby={`${uid}-form-title`}
-            className="rounded-[var(--radius-panel)] border border-line-strong bg-surface p-6 md:p-8"
-          >
-            <h3 id={`${uid}-form-title`} className="text-step-2 font-semibold">
-              {c.formTitle}
-            </h3>
-
-            <div className="mt-6 space-y-5">
-              <div>
-                <label htmlFor={ids.name} className="text-step--1 font-medium text-fg">
-                  {c.fields.name}
-                </label>
-                <input
-                  id={ids.name}
-                  name="nombre"
-                  autoComplete="name"
-                  required
-                  aria-invalid={Boolean(errors.name)}
-                  aria-describedby={errors.name ? `${ids.name}-err` : undefined}
-                  className={field}
-                />
-                {errors.name && (
-                  <p id={`${ids.name}-err`} className="mt-2 text-step--2 text-danger-text">
-                    {errors.name}
-                  </p>
-                )}
-              </div>
-              <div>
-                <label htmlFor={ids.company} className="text-step--1 font-medium text-fg">
-                  {c.fields.company}
-                </label>
-                <input id={ids.company} name="empresa" autoComplete="organization" className={field} />
-              </div>
-              <div>
-                <label htmlFor={ids.phone} className="text-step--1 font-medium text-fg">
-                  {c.fields.phone}
-                </label>
-                <input
-                  id={ids.phone}
-                  name="whatsapp"
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  required
-                  aria-invalid={Boolean(errors.phone)}
-                  aria-describedby={`${ids.phone}-hint${errors.phone ? ` ${ids.phone}-err` : ""}`}
-                  className={field}
-                />
-                <p id={`${ids.phone}-hint`} className="mt-2 text-step--2 text-muted">
-                  {c.fields.phoneHint}
-                </p>
-                {errors.phone && (
-                  <p id={`${ids.phone}-err`} className="mt-1 text-step--2 text-danger-text">
-                    {errors.phone}
-                  </p>
-                )}
-              </div>
-              <div>
-                <label htmlFor={ids.message} className="text-step--1 font-medium text-fg">
-                  {c.fields.message}
-                </label>
-                <textarea
-                  id={ids.message}
-                  name="mensaje"
-                  rows={3}
-                  aria-describedby={`${ids.message}-hint`}
-                  className={cn(field, "resize-y")}
-                />
-                <p id={`${ids.message}-hint`} className="mt-2 text-step--2 text-muted">
-                  {c.fields.messageHint}
-                </p>
-              </div>
-              <div>
-                <div className="flex gap-3">
-                  <input
-                    id={ids.consent}
-                    name="autorizacion"
-                    value="si"
-                    type="checkbox"
-                    required
-                    aria-invalid={Boolean(errors.consent)}
-                    aria-describedby={errors.consent ? `${ids.consent}-err` : undefined}
-                    className="mt-1 size-5 shrink-0 accent-[var(--color-action)]"
-                  />
-                  <label htmlFor={ids.consent} className="text-step--2 leading-relaxed text-muted">
-                    {c.consent}{" "}
-                    <Link href="/politica-de-datos/" className="text-fg underline">
-                      {c.consentLink}
-                    </Link>
-                    .
-                  </label>
+              {/* Step 1: one tap. */}
+              <fieldset ref={step1Ref} data-step-hidden={step === 2 || undefined} className="mt-8">
+                <legend className="font-display text-[21px] font-semibold text-fg">{c.painLegend}</legend>
+                <div className="mt-5 flex flex-wrap gap-2">
+                  {painOrder.map((id) => (
+                    <label key={id} className="chip">
+                      <input
+                        type="radio"
+                        name="dolor"
+                        value={copy.system.pains[id].label}
+                        checked={pain === id}
+                        onChange={() => setPain(id)}
+                        className="sr-only"
+                      />
+                      {copy.system.pains[id].label}
+                    </label>
+                  ))}
                 </div>
-                {errors.consent && (
-                  <p id={`${ids.consent}-err`} className="mt-2 text-step--2 text-danger-text">
-                    {errors.consent}
+                <div className="js-only mt-8 flex flex-wrap items-center gap-x-8 gap-y-2">
+                  <button type="button" onClick={() => go(2)} className="btn btn-primary">
+                    {c.next}
+                  </button>
+                  <a href={whatsappUrl(message)} target="_blank" rel="noopener noreferrer" className="link-text">
+                    {c.whatsappCta}
+                    <span className="sr-only"> {copy.a11y.newTab}</span>
+                  </a>
+                </div>
+              </fieldset>
+
+              {/* Step 2: four fields and consent. */}
+              <div data-step-hidden={step === 1 || undefined} className="swap-in mt-8">
+                <div className="js-only flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-line pb-4">
+                  <p ref={step2Ref} tabIndex={-1} className="t-small text-muted outline-none">
+                    {c.chosen} <span className="font-medium text-fg">{painText.label}</span>
                   </p>
-                )}
+                  <button type="button" onClick={() => go(1)} className="link-text min-h-0 t-small">
+                    {c.back}
+                  </button>
+                </div>
+
+                <div className="mt-6 grid gap-6 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor={ids.name} className={label}>
+                      {c.fields.name}
+                    </label>
+                    <input
+                      id={ids.name}
+                      name="nombre"
+                      autoComplete="name"
+                      required
+                      value={values.name}
+                      onChange={(e) => set("name", e.target.value)}
+                      aria-invalid={Boolean(errors.name)}
+                      aria-describedby={describe("name")}
+                      className="field"
+                    />
+                    {errorLine("name")}
+                  </div>
+                  <div>
+                    <label htmlFor={ids.contact} className={label}>
+                      {c.fields.contact}
+                    </label>
+                    <input
+                      id={ids.contact}
+                      name="contacto"
+                      autoComplete="tel"
+                      inputMode="text"
+                      required
+                      value={values.contact}
+                      onChange={(e) => set("contact", e.target.value)}
+                      aria-invalid={Boolean(errors.contact)}
+                      aria-describedby={describe("contact", true)}
+                      className="field"
+                    />
+                    <p id={`${ids.contact}-hint`} className="mt-2 t-small text-subtle">
+                      {c.fields.contactHint}
+                    </p>
+                    {errorLine("contact")}
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label htmlFor={ids.business} className={label}>
+                      {c.fields.business}
+                    </label>
+                    <input
+                      id={ids.business}
+                      name="negocio"
+                      autoComplete="organization"
+                      required
+                      value={values.business}
+                      onChange={(e) => set("business", e.target.value)}
+                      aria-invalid={Boolean(errors.business)}
+                      aria-describedby={describe("business", true)}
+                      className="field"
+                    />
+                    <p id={`${ids.business}-hint`} className="mt-2 t-small text-subtle">
+                      {c.fields.businessHint}
+                    </p>
+                    {errorLine("business")}
+                  </div>
+                  <fieldset className="sm:col-span-2" aria-describedby={describe("team")}>
+                    <legend className={label}>{c.fields.team}</legend>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {c.fields.teamOptions.map((opt, i) => (
+                        <label key={opt} className="chip t-mono">
+                          <input
+                            id={i === 0 ? ids.team : undefined}
+                            type="radio"
+                            name="equipo"
+                            value={opt}
+                            checked={values.team === opt}
+                            onChange={() => set("team", opt)}
+                            className="sr-only"
+                          />
+                          {opt}
+                        </label>
+                      ))}
+                    </div>
+                    {errorLine("team")}
+                  </fieldset>
+                </div>
+
+                <div className="mt-8 border-t border-line pt-6">
+                  <div className="flex gap-3">
+                    <input
+                      id={ids.consent}
+                      name="autorizacion"
+                      value="si"
+                      type="checkbox"
+                      required
+                      checked={values.consent}
+                      onChange={(e) => set("consent", e.target.checked)}
+                      aria-invalid={Boolean(errors.consent)}
+                      aria-describedby={describe("consent")}
+                      className="mt-0.5 size-5 shrink-0 accent-[var(--color-action)]"
+                    />
+                    <label htmlFor={ids.consent} className="t-small text-muted">
+                      {c.consent}{" "}
+                      <Link href="/politica-de-datos/" prefetch={false} className="text-fg underline decoration-[var(--line-2)] underline-offset-4">
+                        {c.consentLink}
+                      </Link>
+                      .
+                    </label>
+                  </div>
+                  {errorLine("consent")}
+                </div>
+
+                <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+                  <button type="submit" disabled={status === "sending"} className="btn btn-primary">
+                    {status === "sending" ? c.sending : copy.cta}
+                  </button>
+                  <p className="flex items-center gap-2 t-small text-muted">
+                    <span aria-hidden className={cn("dot-live transition-opacity duration-[200ms]", valid ? "opacity-100" : "opacity-0")} />
+                    {fmt(c.outcome, { responseTime: site.responseTime })}
+                  </p>
+                </div>
+
+                <div role="status" className="mt-5 min-h-6 t-small">
+                  {status === "done-mailto" && <p className="text-cyan-text">{c.successMailto}</p>}
+                  {status === "done-endpoint" && (
+                    <p className="text-cyan-text">{fmt(c.successEndpoint, { responseTime: site.responseTime })}</p>
+                  )}
+                  {errors.network && (
+                    <p className="text-danger-text">
+                      {errors.network}{" "}
+                      <a href={whatsappUrl(message)} target="_blank" rel="noopener noreferrer" className="text-fg underline">
+                        {copy.nav.whatsapp}
+                        <span className="sr-only"> {copy.a11y.newTab}</span>
+                      </a>
+                    </p>
+                  )}
+                </div>
+              </div>
+            </form>
+          </div>
+
+          {/* The Núcleo returns here and pulses when the form is ready (03 §5.9 Contact). */}
+          <div aria-hidden className="relative hidden lg:col-span-4 lg:col-start-9 lg:block">
+            <div className="sticky top-[calc(var(--header-h)+48px)] h-[min(72svh,620px)]">
+              <NucleoAnchor kind="contact" className="nucleo-live h-full w-full" />
+              <div className="nucleo-static">
+                <NucleoDrawing variant="stacked" className="w-full" />
               </div>
             </div>
-
-            <button
-              type="submit"
-              disabled={status === "sending"}
-              className="btn btn-secondary mt-7 w-full"
-            >
-              {status === "sending" ? c.sending : c.submit}
-            </button>
-
-            <div role="status" className="mt-4 min-h-[1.5rem] text-step--1">
-              {status === "done-mailto" && <p className="text-accent-text">{c.successMailto}</p>}
-              {status === "done-endpoint" && (
-                <p className="text-accent-text">{fmt(c.successEndpoint, { responseTime: site.responseTime })}</p>
-              )}
-              {errors.network && <p className="text-danger-text">{errors.network}</p>}
-            </div>
-          </form>
+          </div>
         </div>
       </div>
     </section>

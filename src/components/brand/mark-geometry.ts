@@ -3,7 +3,7 @@
  *
  * Each ribbon is a long "/" band plus a short "\" tail (the fold) that tucks under the other ribbon.
  * The mark is point-symmetric (180°) around its center. All shapes are derived from three numbers,
- * so the SVG logo, the preloader stroke and the WebGL particle targets always agree.
+ * so the SVG logo, the favicon and the S on the Núcleo's top plate always agree.
  *
  * This is a reconstruction from the brand board, not the official vector. Replace the numbers (or the
  * paths in LogoMark.tsx) when the designer's source file is available.
@@ -132,19 +132,16 @@ export function markSvg({ tile = false, size }: { tile?: boolean; size?: number 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}"${dims}>${defs}${body}</svg>`;
 }
 
-// --- sampling for the particle field ---------------------------------------------------------
+// --- 3D helpers -------------------------------------------------------------------------------
 
-function inside(poly: Pt[], x: number, y: number): boolean {
-  let hit = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [xi, yi] = poly[i];
-    const [xj, yj] = poly[j];
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
-  }
-  return hit;
-}
+/**
+ * The seam between the two ribbons, across the folded spine: the line the Núcleo's cyan inlay
+ * follows on the top plate (it lights when the plates align). Endpoints in viewBox units.
+ */
+const splitCenter = splitAt(0);
+export const markSeam: readonly [Pt, Pt] = [meet(spineTop, splitCenter), meet(spineBottom, splitCenter)];
 
-/** Deterministic PRNG so the formed mark looks identical on every visit. */
+/** Deterministic PRNG so procedural layouts look identical on every visit. */
 export function mulberry32(seed: number) {
   let a = seed >>> 0;
   return () => {
@@ -154,29 +151,4 @@ export function mulberry32(seed: number) {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-}
-
-/**
- * Uniform samples inside the visible mark, normalized by the mark height:
- * x right, y up, origin at the mark center. Third component: 0 = band, 1 = folded tail (darker).
- */
-export function sampleMark(count: number, seed = 7): Float32Array {
-  const rand = mulberry32(seed);
-  const out = new Float32Array(count * 3);
-  let i = 0;
-  let guard = 0;
-  while (i < count && guard < count * 50) {
-    guard++;
-    const x = rand() * W;
-    const y = rand() * MARK_H;
-    let shade = -1;
-    if (inside(topBand, x, y) || inside(bottomBand, x, y)) shade = 0;
-    else if (inside(spineA, x, y) || inside(spineB, x, y)) shade = 1;
-    if (shade < 0) continue;
-    out[i * 3] = (x - CX) / MARK_H;
-    out[i * 3 + 1] = -(y - CY) / MARK_H;
-    out[i * 3 + 2] = shade;
-    i++;
-  }
-  return out;
 }

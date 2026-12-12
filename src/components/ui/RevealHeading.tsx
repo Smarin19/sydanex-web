@@ -11,8 +11,9 @@ type Props = {
 };
 
 /**
- * Line-by-line masked reveal for a few key headings (used sparingly: Sistema vivo and the final CTA).
- * The text is visible by default; JS hides it only once the heading is known to be below the fold.
+ * T1 masked line reveal, baseline-clipped: 0.9s expo-out, 80ms between lines, once, when the top of
+ * the heading reaches 85% of the viewport. The section's one designed entrance. Text is visible by
+ * default; JS hides it only when the heading is known to be below the fold.
  */
 export function RevealHeading({ id, as: Tag = "h2", className, children }: Props) {
   const ref = useRef<HTMLHeadingElement>(null);
@@ -28,11 +29,11 @@ export function RevealHeading({ id, as: Tag = "h2", className, children }: Props
         autoSplit: true,
         onSplit(self) {
           return gsap.from(self.lines, {
-            yPercent: 110,
-            duration: 0.95,
+            yPercent: 105,
+            duration: 0.9,
             ease: "expo.out",
             stagger: 0.08,
-            scrollTrigger: { trigger: el, start: "top 82%", once: true },
+            scrollTrigger: { trigger: el, start: "top 85%", once: true },
           });
         },
       });

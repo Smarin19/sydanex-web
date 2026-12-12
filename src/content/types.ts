@@ -15,4 +15,3 @@ export type PainId = "all" | "whatsapp" | "inventario" | "excel" | "manual";
 
 export type StageId = "nuevo" | "contactado" | "demo" | "cerrado";
 
-export type EdgeId = `${ModuleId}>${ModuleId}`;

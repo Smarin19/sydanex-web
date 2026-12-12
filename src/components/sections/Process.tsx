@@ -1,40 +1,52 @@
+import type { CSSProperties } from "react";
 import { copy, site } from "@/content";
+import { GridLines } from "@/components/ui/GridLines";
+import { RevealHeading } from "@/components/ui/RevealHeading";
+import { SectionIndex } from "@/components/ui/SectionIndex";
 
-/** A genuine sequence, so numbering carries information here. Each step: time and deliverable. */
+/**
+ * A genuine sequence, so the step numbers carry information. Sticky stack (T4): each step pins under
+ * the header, offset 12px per step; the covered card scales to .94 and dims (CSS scroll-driven where
+ * supported, plain stacking elsewhere and on mobile).
+ */
 export function Process() {
   const p = copy.process;
   return (
-    <section id="proceso" aria-labelledby="proceso-title" className="section">
-      <div className="container-page">
-        <h2 id="proceso-title" className="display-wide max-w-[46rem] text-step-4 font-[680] tracking-[-0.02em]">
-          {p.title}
-        </h2>
-        <ol className="mt-14 grid gap-0 md:mt-20 md:grid-cols-4 md:gap-8">
-          {p.steps.map((step, i) => (
-            <li key={step.key} className="relative border-l border-line-strong pb-12 pl-7 last:pb-0 md:border-l-0 md:border-t md:pb-0 md:pl-0 md:pt-8">
-              <span
-                aria-hidden
-                className="absolute -left-[0.3125rem] top-1 size-2.5 rounded-full bg-accent md:-top-[0.3125rem] md:left-0"
-              />
-              <p className="font-mono text-step--2 text-accent-text">
-                <span className="sr-only">Paso </span>
-                {String(i + 1).padStart(2, "0")}
-              </p>
-              <h3 className="mt-3 text-step-2 font-semibold tracking-[-0.01em]">{step.title}</h3>
-              <p className="mt-3 text-step-0 text-muted">{step.body}</p>
-              <dl className="mt-6 space-y-3 text-step--1">
-                <div>
-                  <dt className="text-subtle">{p.timeLabel}</dt>
-                  <dd className="mt-0.5 font-medium text-fg">{site.timings[step.key]}</dd>
+    <section id="proceso" aria-labelledby="proceso-title" className="section relative bg-bg">
+      {/* Desktop only: on narrow screens the hairlines would cross the body copy. */}
+      <GridLines className="hidden lg:block" />
+      <div className="page relative">
+        <SectionIndex id="proceso" />
+        <div className="grid-page mt-12 lg:mt-16">
+          <div className="col-span-4 sm:col-span-8 lg:col-span-5">
+            <div className="lg:sticky lg:top-[calc(var(--header-h)+48px)]">
+              <RevealHeading id="proceso-title" className="t-h2 max-w-[16ch]">
+                {p.title}
+              </RevealHeading>
+            </div>
+          </div>
+          <ol className="col-span-4 mt-12 sm:col-span-8 lg:col-span-6 lg:col-start-7 lg:mt-0">
+            {p.steps.map((step, i) => (
+              <li key={step.key} className="stack-card pb-6" style={{ "--i": i } as CSSProperties}>
+                <div className="border border-line-2 bg-surface p-6 md:p-8">
+                  <div className="flex items-baseline justify-between gap-4 border-b border-line pb-5">
+                    <p className="t-numeral text-[44px] text-fg md:text-[56px]">
+                      <span className="sr-only">Paso </span>
+                      {String(i + 1).padStart(2, "0")}
+                    </p>
+                    <p className="t-micro text-subtle">{site.timings[step.key]}</p>
+                  </div>
+                  <h3 className="t-h3 mt-6">{step.title}</h3>
+                  <p className="mt-3 max-w-[48ch] text-muted">{step.body}</p>
+                  <dl className="mt-6 grid gap-1 border-t border-line pt-4 sm:grid-cols-[120px_1fr]">
+                    <dt className="t-micro text-subtle">{p.deliverableLabel}</dt>
+                    <dd className="t-small text-text">{step.deliverable}</dd>
+                  </dl>
                 </div>
-                <div>
-                  <dt className="text-subtle">{p.deliverableLabel}</dt>
-                  <dd className="mt-0.5 text-text">{step.deliverable}</dd>
-                </div>
-              </dl>
-            </li>
-          ))}
-        </ol>
+              </li>
+            ))}
+          </ol>
+        </div>
       </div>
     </section>
   );

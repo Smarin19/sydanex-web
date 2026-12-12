@@ -27,10 +27,13 @@ const martian = Martian_Mono({
 });
 
 /**
- * Runs before first paint: marks JS as available and skips the preloader on repeat visits
- * (same tab session) or when the visitor prefers reduced motion. Kept tiny and dependency-free.
+ * Runs before first paint, kept tiny and dependency-free:
+ * - marks JS as available;
+ * - picks the Núcleo mode so the layout never jumps: "static" (engineering drawings, no pinned
+ *   track) under reduced motion or without WebGL 2, "pending" otherwise until the scene is ready;
+ * - skips the preloader on repeat visits (same tab session) and in static mode.
  */
-const bootScript = `(function(){var d=document.documentElement;d.setAttribute("data-js","");try{if(sessionStorage.getItem("sx-intro")||matchMedia("(prefers-reduced-motion: reduce)").matches){d.setAttribute("data-preloader","skip")}}catch(e){d.setAttribute("data-preloader","skip")}})();`;
+const bootScript = `(function(){var d=document.documentElement;d.setAttribute("data-js","");var s=false;try{s=matchMedia("(prefers-reduced-motion: reduce)").matches||!document.createElement("canvas").getContext("webgl2")}catch(e){s=true}d.setAttribute("data-nucleo",s?"static":"pending");try{if(s||sessionStorage.getItem("sx-intro")){d.setAttribute("data-preloader","skip")}}catch(e){d.setAttribute("data-preloader","skip")}})();`;
 
 export const metadata: Metadata = {
   // site.url already includes the GitHub Pages base path in CI (NEXT_PUBLIC_SITE_URL).
