@@ -45,10 +45,13 @@ export const site = {
     startingPrices: [] as StartingPrice[],
   },
   /**
-   * TODO(founders): form endpoint (Formspree, Basin, a serverless function...). It receives a JSON POST.
-   * While null, the form opens the visitor's email app with the message already written (mailto:).
+   * TODO(founders): public booking page (Cal.com, Calendly...), e.g. "https://cal.com/sydanex/diagnostico".
+   * When set, "Agendar cita" opens it in a new tab with the visitor's data as query params
+   * (name, notes, phone, company, time, pain, modules). Cal.com reads name and notes; map the
+   * rest to booking questions with the same identifiers.
+   * While empty, the flow opens WhatsApp (contact.whatsapp) with a prefilled message instead.
    */
-  formEndpoint: null as string | null,
+  bookingUrl: "",
   /** Process timings shown in "Cómo trabajamos". TODO(founders): confirm each one. */
   timings: {
     diagnostico: "45 min, sin costo",
@@ -57,12 +60,14 @@ export const site = {
     crecimiento: "Mes a mes",
   },
   /**
-   * Founders. TODO(founders): real photos (put them in /public/team/, 4:5 portrait, e.g. "/team/santiago.jpg")
-   * and profile URLs. Empty strings are not rendered; an empty photo shows the monogram placeholder.
+   * Founders. Photos live in /public/team/ as 4:5 portraits, 800x1000: a .webp plus a .jpg fallback
+   * with the same name ("photo" is the path without extension). Empty strings are not rendered;
+   * an empty photo shows the monogram placeholder.
+   * TODO(founders): Santiago's photo and both profile URLs.
    */
   people: {
     santiago: { photo: "", linkedin: "", github: "" },
-    daniel: { photo: "", linkedin: "", instagram: "" },
+    daniel: { photo: "/team/daniel-borrero", linkedin: "", instagram: "" },
   },
   /** ISO date of the last change to the data policy page. Update it whenever that text changes. */
   privacyUpdated: "2026-12-11",

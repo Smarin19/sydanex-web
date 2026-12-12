@@ -1,68 +1,67 @@
 import { copy, site } from "@/content";
 import { formatCop } from "@/lib/format";
-import { GridLines } from "@/components/ui/GridLines";
-import { SectionIndex } from "@/components/ui/SectionIndex";
 
 /**
- * How SYDANEX charges, without invented prices (03 §5.9 Pricing): no entrance animation (prices are
- * facts), a phase table labelled as an illustration, what drives the cost, and the CTA repeated.
- * "Desde" amounts appear only once they exist in site.ts, in Martian Mono numerals.
+ * How SYDANEX charges, without invented prices. The receipt is an illustrative object that explains
+ * phased payment; "desde" amounts appear only once they exist in site.ts.
  */
 export function Pricing() {
   const p = copy.pricing;
   const prices = site.pricing.startingPrices;
   return (
-    <section id="precios" aria-labelledby="precios-title" className="section relative">
-      {/* Desktop only: on narrow screens the hairlines would cross the body copy. */}
-      <GridLines className="hidden lg:block" />
-      <div className="page relative">
-        <SectionIndex id="precios" />
-        <div className="grid-page mt-12 lg:mt-16">
-          <div className="col-span-4 sm:col-span-8 lg:col-span-5">
-            <h2 id="precios-title" className="t-h2">
-              {p.title}
-            </h2>
-            <p className="t-body-l mt-8 max-w-[40ch] text-muted">{p.intro}</p>
-            <dl className="mt-12 border-t border-line-2">
-              {p.rules.map((r) => (
-                <div key={r.title} className="border-b border-line py-5">
-                  <dt className="font-semibold text-fg">{r.title}</dt>
-                  <dd className="mt-1 t-small text-muted">{r.body}</dd>
-                </div>
-              ))}
-            </dl>
-            <a href="#contacto" className="btn btn-primary mt-12">
-              {copy.cta}
-            </a>
-          </div>
+    <section id="precios" aria-labelledby="precios-title" className="section">
+      <div className="container-page grid gap-14 lg:grid-cols-12 lg:gap-12">
+        <div className="lg:col-span-6">
+          <h2 id="precios-title" className="display-wide text-step-4 font-[680] tracking-[-0.02em]">
+            {p.title}
+          </h2>
+          <p className="mt-5 max-w-[34rem] text-step-1 text-muted">{p.intro}</p>
+          <dl className="mt-10 space-y-7">
+            {p.rules.map((r) => (
+              <div key={r.title}>
+                <dt className="text-step-1 font-semibold text-fg">{r.title}</dt>
+                <dd className="mt-1.5 max-w-[32rem] text-step-0 text-muted">{r.body}</dd>
+              </div>
+            ))}
+          </dl>
+          <h3 className="mt-12 font-sans text-step-0 font-semibold text-fg">{p.factorsTitle}</h3>
+          <ul className="mt-4 grid gap-x-8 gap-y-2.5 sm:grid-cols-2">
+            {p.factors.map((f) => (
+              <li key={f} className="flex gap-3 text-step--1 text-muted">
+                <span aria-hidden className="mt-[0.7em] h-px w-3 shrink-0 bg-accent" />
+                {f}
+              </li>
+            ))}
+          </ul>
+        </div>
 
-          <div className="col-span-4 mt-16 sm:col-span-8 lg:col-span-6 lg:col-start-7 lg:mt-0">
-            <div className="flex items-baseline justify-between gap-6 border-b border-line-2 bg-bg pb-3">
-              <h3 id="precios-ejemplo" className="font-display text-[19px] font-semibold text-fg">
-                {p.receiptTitle}
-              </h3>
-              <span className="t-micro shrink-0 text-subtle">{p.receiptNote}</span>
-            </div>
-            <table aria-labelledby="precios-ejemplo" className="w-full border-collapse bg-bg text-left">
-              <tbody>
-                {p.receipt.map((line, i) => (
-                  <tr key={line.item} className="border-b border-line">
-                    <th scope="row" className="w-[56px] py-4 pl-0 align-baseline t-mono text-[12px] font-normal text-subtle">
-                      F-{String(i).padStart(2, "0")}
-                    </th>
-                    <td className="py-4 align-baseline text-text">{line.item}</td>
-                    <td className="py-4 text-right align-baseline t-mono text-[13px] text-fg">{line.value}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <div className="bg-bg py-4 t-small text-muted">
+        <figure className="lg:col-span-5 lg:col-start-8">
+          <div
+            data-theme="paper"
+            className="relative mx-auto max-w-[26rem] bg-paper px-6 pb-10 pt-7 text-ink shadow-[0_30px_60px_-30px_rgba(0,0,0,0.9)] [mask:conic-gradient(from_-45deg_at_bottom,#0000,#000_1deg_89deg,#0000_90deg)_50%/14px_100%] md:px-8"
+          >
+            <figcaption className="flex items-baseline justify-between gap-4 border-b border-dashed border-ink/30 pb-4">
+              <span className="font-display text-step-0 font-semibold">{p.receiptTitle}</span>
+              <span className="shrink-0 font-mono text-[0.68rem] uppercase tracking-[0.06em] text-ink-muted">
+                {p.receiptNote}
+              </span>
+            </figcaption>
+            <ul className="mt-4 space-y-3.5 font-mono text-[0.8rem]">
+              {p.receipt.map((line) => (
+                <li key={line.item} className="flex items-baseline gap-2">
+                  <span>{line.item}</span>
+                  <span aria-hidden className="min-w-4 flex-1 translate-y-[-0.25em] border-b border-dotted border-ink/40" />
+                  <span className="text-right font-semibold text-ink-blue">{line.value}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-6 border-t border-dashed border-ink/30 pt-4 text-[0.82rem] leading-relaxed text-ink-muted">
               {prices.length > 0 ? (
-                <ul className="border-b border-line-2">
+                <ul className="space-y-2 font-mono">
                   {prices.map((pr) => (
-                    <li key={pr.label} className="flex justify-between gap-4 border-t border-line py-3">
+                    <li key={pr.label} className="flex justify-between gap-3">
                       <span>{pr.label}</span>
-                      <span className="t-mono text-fg">
+                      <span className="text-ink">
                         {p.fromLabel} {formatCop(pr.fromCop)} COP
                       </span>
                     </li>
@@ -72,20 +71,8 @@ export function Pricing() {
                 <p>{p.receiptFooter}</p>
               )}
             </div>
-
-            <h3 className="mt-12 t-micro text-subtle">{p.factorsTitle}</h3>
-            <ol className="mt-4 border-t border-line-2 bg-bg">
-              {p.factors.map((f, i) => (
-                <li key={f} className="grid grid-cols-[56px_1fr] border-b border-line py-3 t-small text-text">
-                  <span aria-hidden className="t-mono text-[12px] text-subtle">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  {f}
-                </li>
-              ))}
-            </ol>
           </div>
-        </div>
+        </figure>
       </div>
     </section>
   );

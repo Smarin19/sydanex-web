@@ -1,73 +1,62 @@
+import { Check, Minus } from "@phosphor-icons/react/dist/ssr";
 import { copy } from "@/content";
-import { SectionIndex } from "@/components/ui/SectionIndex";
 
 /**
- * "Antes vs. con SYDANEX" as a spec table (03 §5.9). The page has just turned dark again (T3), and
- * the table carries the same contrast: the "Antes" column is set on paper, the SYDANEX column on navy.
- * Qualitative rows only, with a source line saying so. Explicit ARIA roles keep table semantics
- * even though the rows are laid out as grids.
+ * "Antes, y con SYDANEX": qualitative rows only, with a line saying so. Explicit ARIA roles keep
+ * table semantics while the rows stack into cards on phones.
  */
 export function Comparison() {
   const c = copy.comparison;
-  const row =
-    "grid grid-cols-1 border-b border-line-2 md:grid-cols-[minmax(0,3fr)_minmax(0,4.5fr)_minmax(0,4.5fr)]";
+  const row = "grid grid-cols-1 gap-y-3 md:grid-cols-[minmax(0,3fr)_minmax(0,4.5fr)_minmax(0,4.5fr)] md:gap-x-8";
   return (
-    <section id="comparacion" aria-labelledby="comparacion-title" className="section">
-      <div className="page">
-        <SectionIndex id="comparacion" />
-        <div className="grid-page mt-12 lg:mt-16">
-          <div className="col-span-4 sm:col-span-8 lg:col-span-7">
-            <h2 id="comparacion-title" className="t-h2">
-              {c.title}
-            </h2>
-            <p className="t-body-l mt-8 max-w-[48ch] text-muted">{c.intro}</p>
-          </div>
+    <section id="comparacion" aria-labelledby="comparacion-title" className="section border-t border-line">
+      <div className="container-page">
+        <div className="max-w-[46rem]">
+          <h2 id="comparacion-title" className="display-wide text-step-4 font-[680] tracking-[-0.02em]">
+            {c.title}
+          </h2>
+          <p className="mt-5 max-w-[38rem] text-step-1 text-muted">{c.intro}</p>
         </div>
 
-        <div role="table" aria-labelledby="comparacion-title" className="mt-14 border-t border-line-2">
-          <div role="rowgroup">
-            <div role="row" className={`${row} hidden md:grid`}>
-              <span role="columnheader" className="py-4 pr-6 t-micro text-subtle">
+        <div role="table" aria-labelledby="comparacion-title" className="mt-12 md:mt-16">
+          <div role="rowgroup" className="hidden md:block">
+            <div role="row" className={`${row} border-b border-line-strong pb-4`}>
+              <span role="columnheader" className="text-step--1 font-semibold text-subtle">
                 {c.columns.aspect}
               </span>
-              <span role="columnheader" data-theme="light" className="bg-bg px-6 py-4">
-                <span className="block t-micro text-fg">{c.columns.before}</span>
-                <span className="mt-1 block t-small text-muted">{c.beforeNote}</span>
+              <span role="columnheader" className="text-step--1 font-semibold text-subtle">
+                {c.columns.before}
               </span>
-              <span role="columnheader" className="border-l border-line-2 px-6 py-4">
-                <span className="flex items-center gap-2 t-micro text-fg">
-                  <span aria-hidden className="dot-live" />
-                  {c.columns.after}
-                </span>
-                <span className="mt-1 block t-small text-muted">{c.afterNote}</span>
+              <span role="columnheader" className="text-step--1 font-semibold text-accent-text">
+                {c.columns.after}
               </span>
             </div>
           </div>
           <div role="rowgroup">
-            {c.rows.map((r, i) => (
-              <div key={r.aspect} role="row" className={row}>
-                <span role="rowheader" className="flex items-baseline gap-4 py-5 pr-6 md:py-7">
-                  <span aria-hidden className="t-mono text-[12px] text-subtle">
-                    {String(i + 1).padStart(2, "0")}
+            {c.rows.map((r) => (
+              <div key={r.aspect} role="row" className={`${row} border-b border-line py-6 md:py-7`}>
+                <span role="rowheader" className="font-display text-step-1 font-semibold text-fg">
+                  {r.aspect}
+                </span>
+                <span role="cell" className="flex gap-3 text-step-0 text-muted">
+                  <Minus aria-hidden size={18} className="mt-[0.2em] shrink-0 text-n-9" />
+                  <span>
+                    <span className="sr-only md:hidden">{c.columns.before}: </span>
+                    {r.before}
                   </span>
-                  <span className="font-display text-[19px] font-semibold leading-snug text-fg">{r.aspect}</span>
                 </span>
-                <span role="cell" data-theme="light" className="bg-bg px-5 py-4 md:px-6 md:py-7">
-                  <span className="mb-1 block t-micro text-subtle md:hidden">{c.columns.before}</span>
-                  <span className="text-muted">{r.before}</span>
-                </span>
-                <span role="cell" className="px-5 py-4 md:border-l md:border-line-2 md:px-6 md:py-7">
-                  <span className="mb-1 block t-micro text-subtle md:hidden">{c.columns.after}</span>
-                  <span className="text-fg">{r.after}</span>
+                <span role="cell" className="flex gap-3 text-step-0 text-fg">
+                  <Check aria-hidden size={18} weight="bold" className="mt-[0.2em] shrink-0 text-accent" />
+                  <span>
+                    <span className="sr-only md:hidden">{c.columns.after}: </span>
+                    {r.after}
+                  </span>
                 </span>
               </div>
             ))}
           </div>
         </div>
-        <p className="mt-6 flex items-center gap-3 t-micro text-subtle">
-          <span aria-hidden className="cross" />
-          {c.source}
-        </p>
+        <p className="mt-5 text-step--2 text-subtle">{c.source}</p>
       </div>
     </section>
   );

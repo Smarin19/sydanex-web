@@ -21,10 +21,10 @@ export function Logo({ className, variant = "compact" }: Props) {
   return (
     <span className={cn("inline-flex items-center gap-5 text-fg", className)}>
       <LogoMark className="h-16 w-auto" />
-      <span aria-hidden className="h-14 w-px bg-line-2" />
+      <span aria-hidden className="h-14 w-px bg-n-7" />
       <span className="inline-flex flex-col gap-2.5">
         <Wordmark className="h-6 w-auto" />
-        <span className="font-display text-[0.8125rem] font-medium uppercase leading-none tracking-[0.62em] text-text [font-stretch:110%]">
+        <span className="font-display text-[0.8125rem] font-medium uppercase leading-none tracking-[0.62em] text-n-12 [font-stretch:110%]">
           Tech Group
         </span>
       </span>

@@ -1,6 +1,4 @@
-import type { PlateId } from "./nucleo";
-import type { SectionId } from "./sections";
-import type { ModuleId, PainId, StageId } from "./types";
+import type { ModuleId, PainId, StageId, TimeSlot } from "./types";
 
 /**
  * All Spanish copy for the site. Neutral Latin American Spanish, tuteo, sentence case.
@@ -26,135 +24,121 @@ export const es = {
     newTab: "(se abre en una pestaña nueva)",
   },
 
-  /** The one primary CTA label, repeated at every decision point (03 §3 C6). */
-  cta: "Agenda tu demo",
+  /** The one booking label, repeated at every decision point (header, hero, sticky bar, sections). */
+  cta: "Agendar cita",
 
   nav: {
-    /** `section` gives the mono index shown before each link (03 §4 #11), see sections.ts. */
     items: [
-      { section: "sistema", label: "Sistema", href: "#sistema" },
-      { section: "demo", label: "Demo", href: "#demo" },
-      { section: "proceso", label: "Proceso", href: "#proceso" },
-      { section: "equipo", label: "Equipo", href: "#nosotros" },
-      { section: "contacto", label: "Contacto", href: "#contacto" },
-    ] satisfies { section: SectionId; label: string; href: string }[],
-    whatsapp: "WhatsApp",
-    whatsappLabel: "Escríbenos por WhatsApp",
+      { label: "Soluciones", href: "#sistema" },
+      { label: "Cómo trabajamos", href: "#proceso" },
+      { label: "Demo", href: "#demo" },
+      { label: "Nosotros", href: "#nosotros" },
+      { label: "Contacto", href: "#contacto" },
+    ],
+    whatsapp: "Escríbenos por WhatsApp",
   },
 
-  /** Mono section indices at the margin: "03 / 12 — PROCESO" (03 §4 #12). */
-  sections: {
-    sistema: "Sistema",
-    dolores: "Diagnóstico",
-    picker: "Por dónde empezar",
-    demo: "Demo",
-    proyectos: "Experiencia",
-    proceso: "Proceso",
-    equipo: "Equipo",
-    compromisos: "Compromisos",
-    stack: "Stack",
-    precios: "Precios",
-    comparacion: "Antes / después",
-    preguntas: "Preguntas",
-    contacto: "Contacto",
-  } satisfies Record<SectionId, string>,
-
   preloader: {
-    /** Read by nobody (aria-hidden); the % is real load progress of the 3D scene and fonts. */
-    line: "Calibrando el núcleo",
+    line: "Ordenando el caos…",
   },
 
   hero: {
-    /** Rendered as one <h1>; the second sentence is set quieter. */
+    /** Two sentences, rendered on separate lines; the second one is quieter. */
     titleLines: ["Primero ves tu sistema funcionando.", "Después decides."],
     subtitle:
-      "Sistemas a la medida para pymes: ventas, inventario, finanzas y WhatsApp en un solo lugar. Ves la demo con tus procesos antes de invertir.",
-    secondaryCta: "Ver cómo funciona",
-    /** One proof line under the CTA (03 §3 C1). Each fragment is a fact the founders stated. */
-    proof: ["Diagnóstico sin costo", "Demo antes de pagar", "Palmira, Valle del Cauca"],
-    /** Giant wordmark behind the object. Decorative: the real heading is the <h1>. */
-    giant: "SYDANEX",
+      "Sistemas a la medida para pymes: CRM, inventario, finanzas y WhatsApp. Ves la demo con tus procesos antes de invertir.",
+    secondaryCta: "Mira cómo funciona",
+    ordered: "Del caos al sistema.",
     canvasLabel:
-      "El núcleo SYDANEX: seis placas mecanizadas, una por módulo. Al bajar por la página pasan del desorden a un solo sistema alineado.",
-  },
-
-  nucleo: {
-    title: "Seis módulos. Un solo sistema.",
-    intro:
-      "Cada placa es un módulo. Se construyen por separado y encajan en el mismo núcleo, así que lo que hoy armamos no se rehace cuando tu empresa crece.",
-    /** One giant number + one line per scroll beat. Only honest numbers, each with a mono source line. */
-    beats: [
-      {
-        value: "1",
-        unit: "sistema",
-        line: "Lo que hoy vive en cuadernos, Excel y chats sueltos, conectado en un solo lugar.",
-        source: "SDX-01 → SDX-06 · un mismo núcleo",
-      },
-      {
-        value: "6",
-        unit: "módulos",
-        line: "Empiezas por el que más te duele. Los demás se conectan después, sin rehacer nada.",
-        source: "Ventas · CRM · Inventario · Finanzas · Automatizaciones · Reportes",
-      },
-      {
-        value: "4+",
-        unit: "años",
-        line: "Construyendo software, sistemas y automatizaciones. Quien te presenta la demo es quien la programa.",
-        source: "Experiencia de Santiago, fundador",
-      },
-    ],
-    pickerLegend: "Abre un módulo",
-    pickerHint: "Toca un código para ver qué hace cada placa.",
-    drawingLabel:
-      "Dibujo técnico del núcleo SYDANEX en vista explosionada: seis placas apiladas, cada una con su código de módulo.",
-    stackedLabel: "Dibujo técnico del núcleo SYDANEX ensamblado: seis placas apiladas en una sola pieza.",
-    plates: {
-      ventas: { name: "Ventas", line: "WhatsApp y leads: cada conversación entra con responsable y nadie se queda sin respuesta." },
-      crm: { name: "CRM", line: "Clientes, cotizaciones y ventas en un mismo lugar, con el historial completo." },
-      inventario: { name: "Inventario", line: "Existencias por bodega, descontadas con cada venta. Sin contar a mano." },
-      finanzas: { name: "Finanzas", line: "Ingresos, gastos y cartera al día, sin armar el Excel de fin de mes." },
-      automatizaciones: { name: "Automatizaciones", line: "Seguimientos, cobros y tareas que pasan solos, a tiempo y con registro." },
-      reportes: { name: "Reportes", line: "Toda la operación en números, listos cuando los necesitas." },
-    } satisfies Record<PlateId, { name: string; line: string }>,
+      "Animación: puntos dispersos que, al bajar por la página, se ordenan y forman el símbolo de SYDANEX.",
+    fragments: {
+      whatsapp: { from: "Cliente nuevo", text: "¿Me confirmas el pedido?", time: "9:47 p. m." },
+      excel: { formula: "=SUMA(B2:B90)", error: "#¡REF!", item: "Arroz x 25", amount: "48.500", total: "Total" },
+      note: { lines: ["llamar cliente", "3 días sin respuesta"] },
+      invoice: { title: "Factura #0921", status: "Pendiente", due: "Venció ayer" },
+      notebook: { lines: ["Doña Marta debe", "$180.000"] },
+    },
   },
 
   clients: {
-    /** Shown only once clients.ts has real logos with written permission. */
-    title: "Empresas que ya trabajan con su sistema",
+    title: "Estos espacios son para nuestros primeros clientes.",
+    placeholder: "Tu empresa aquí",
+    pause: "Pausar logos",
+    play: "Mover logos",
   },
 
   pains: {
     title: "¿Te suena?",
-    intro: "Así se ve una empresa que funciona con cuaderno, Excel y WhatsApp. Cada problema tiene una placa que lo resuelve.",
-    /** `plate`: the module that fixes it; its plate slips out of register while the row is in view. */
+    intro: "Así se ve una empresa que funciona con cuaderno, Excel y WhatsApp.",
     items: [
-      { plate: "inventario", title: "El inventario no cuadra.", detail: "Lo cuentas a mano a fin de mes y siempre falta algo." },
-      { plate: "ventas", title: "Los clientes se pierden en el WhatsApp de alguien.", detail: "Nadie sabe quién respondió ni qué se cotizó." },
-      { plate: "finanzas", title: "Sabes cuánto vendiste, pero no cuánto ganaste.", detail: "Los números viven en tres archivos de Excel distintos." },
-      { plate: "automatizaciones", title: "Todo depende de que alguien se acuerde.", detail: "Cobros, seguimientos y pedidos, a pura memoria." },
-      { plate: "reportes", title: "Cada semana armas el mismo reporte.", detail: "Copiar, pegar, revisar y volver a enviar." },
-    ] satisfies { plate: PlateId; title: string; detail: string }[],
-    fixedBy: "Lo resuelve",
+      { title: "El inventario no cuadra.", detail: "Lo cuentas a mano a fin de mes y siempre falta algo." },
+      { title: "Los clientes se pierden en el WhatsApp de alguien.", detail: "Nadie sabe quién respondió ni qué se cotizó." },
+      { title: "Sabes cuánto vendiste, pero no cuánto ganaste.", detail: "Los números viven en tres archivos de Excel distintos." },
+      { title: "Todo depende de que alguien se acuerde.", detail: "Cobros, seguimientos y pedidos, a pura memoria." },
+      { title: "Cada semana armas el mismo reporte.", detail: "Copiar, pegar, revisar y volver a enviar." },
+    ],
     closing: ["No necesitas otro Excel.", "Necesitas un sistema hecho para cómo trabajas."],
   },
 
   system: {
-    title: "Empieza por lo que más te duele.",
+    title: "Empieza por lo que más te duele. Lo demás se conecta después.",
     intro:
-      "Elige tu problema y mira qué placa del núcleo lo resuelve y qué incluiría tu demo. Lo demás se conecta después.",
+      "Cada módulo se conecta con los demás, así que lo que construimos no se rehace cuando tu empresa crece.",
     legend: "¿Dónde te duele?",
+    diagramLabel: "Mapa de módulos del sistema. Toca un módulo para ver qué hace.",
     demoTitle: "Tu demo incluiría",
     modulesTitle: "Módulos",
-    plateTitle: "Placa",
+    hint: "Toca un módulo para ver qué hace y súmalo a tu demo.",
+    panel: {
+      does: "Qué hace",
+      example: "Ejemplo",
+      include: "Incluir en mi demo",
+      close: "Cerrar",
+    },
     modules: {
-      whatsapp: { label: "WhatsApp", detail: "Conversaciones con clientes" },
-      leads: { label: "Leads", detail: "Quién te escribió y de dónde" },
-      crm: { label: "CRM", detail: "Clientes, cotizaciones y ventas" },
-      inventario: { label: "Inventario", detail: "Existencias por bodega" },
-      finanzas: { label: "Finanzas", detail: "Ingresos, gastos y cartera" },
-      automatizaciones: { label: "Automatizaciones", detail: "Lo repetitivo, sin manos" },
-      reportes: { label: "Reportes y ERP", detail: "Toda la operación en números" },
-    } satisfies Record<ModuleId, { label: string; detail: string }>,
+      whatsapp: {
+        label: "WhatsApp",
+        detail: "Conversaciones con clientes",
+        does: "Reúne los chats de tus clientes en un solo número, con historial y una persona responsable.",
+        example: "Un cliente pregunta por su pedido a las 9 p. m. y el mensaje queda asignado a alguien del equipo.",
+      },
+      leads: {
+        label: "Leads",
+        detail: "Quién te escribió y de dónde",
+        does: "Registra quién te escribió, de dónde llegó y en qué quedó cada conversación.",
+        example: "Ves que esta semana llegaron 12 contactos de Instagram y que 3 siguen sin respuesta.",
+      },
+      crm: {
+        label: "CRM",
+        detail: "Clientes, cotizaciones y ventas",
+        does: "Guarda clientes, cotizaciones y ventas con todo su historial, en un mismo lugar.",
+        example: "Abres la ficha de un cliente y ves qué compró, qué se le cotizó y quién lo atendió.",
+      },
+      inventario: {
+        label: "Inventario",
+        detail: "Existencias por bodega",
+        does: "Lleva las existencias por bodega y las descuenta con cada venta.",
+        example: "Te llega un aviso cuando un producto baja del mínimo, antes de quedarte sin él.",
+      },
+      finanzas: {
+        label: "Finanzas",
+        detail: "Ingresos, gastos y cartera",
+        does: "Reúne ingresos, gastos y cartera, sin armar el Excel de fin de mes.",
+        example: "Sabes qué clientes tienen facturas vencidas, desde cuándo y por cuánto.",
+      },
+      automatizaciones: {
+        label: "Automatizaciones",
+        detail: "Lo repetitivo, sin manos",
+        does: "Hace solo lo repetitivo: seguimientos, cobros y tareas, a tiempo y con registro.",
+        example: "Si un cliente lleva 3 días sin responder, el sistema le envía un recordatorio.",
+      },
+      reportes: {
+        label: "Reportes y ERP",
+        detail: "Toda la operación en números",
+        does: "Muestra toda la operación en números, listos cuando los necesitas.",
+        example: "La utilidad del mes sale en un reporte, sin copiar y pegar entre archivos.",
+      },
+    } satisfies Record<ModuleId, { label: string; detail: string; does: string; example: string }>,
     pains: {
       all: {
         label: "Quiero ver todo el sistema",
@@ -214,10 +198,6 @@ export const es = {
     intro:
       "Arrastra una tarjeta a la siguiente etapa o usa las flechas. Es el mismo tipo de pantalla que construimos, con datos inventados.",
     badge: "Datos de ejemplo",
-    /** Demo header: the pain picked above carries over (03 T7). */
-    contextAll: "Recorrido general",
-    contextPain: "Tu caso: {pain}",
-    after: "¿Quieres verlo con tus datos y tus procesos?",
     appTitle: "Ventas",
     boardLabel: "Ejemplo de embudo de ventas",
     reset: "Reiniciar ejemplo",
@@ -240,11 +220,8 @@ export const es = {
     title: "Proyectos en los que ha participado nuestro equipo.",
     intro:
       "Sistemas internacionales con automatizaciones de punta a punta. Es experiencia del equipo: el detalle de cada proyecto depende de lo que cada cliente autorice publicar.",
-    columns: { code: "Ref.", name: "Proyecto", sector: "Sector", country: "País", scope: "Alcance" },
-    previewNote: "Logo pendiente de autorización",
-    pending: "Por confirmar",
-    visit: "Ver proyecto",
-    source: "Experiencia del equipo, no clientes de SYDANEX Tech Group",
+    pending: "Sector y país por confirmar",
+    source: "Experiencia del equipo, no clientes de SYDANEX Tech Group.",
   },
 
   process: {
@@ -284,10 +261,11 @@ export const es = {
     intro:
       "Somos dos, en Palmira, Valle del Cauca. Quien te escucha en el diagnóstico es quien construye y quien te acompaña después.",
     photoPending: "Foto de {name} pendiente",
+    photoAlt: "Retrato de {name}",
     people: [
       {
         key: "santiago",
-        name: "Santiago",
+        name: "Santiago Marín",
         role: "Desarrollo de software, sistemas y automatizaciones",
         bio: "Lleva más de 4 años construyendo software, sistemas y automatizaciones. Diseña y programa cada sistema de SYDANEX, y es quien te presenta la demo.",
       },
@@ -341,8 +319,6 @@ export const es = {
     title: "Antes, y con SYDANEX.",
     intro: "Lo mismo que haces hoy, puesto en un sistema. Sin promesas de porcentajes: así cambia el día a día.",
     columns: { aspect: "Tu operación", before: "Antes", after: "Con SYDANEX" },
-    beforeNote: "Cuaderno, Excel y WhatsApp suelto",
-    afterNote: "Un sistema hecho a tu medida",
     rows: [
       { aspect: "Clientes y pedidos", before: "En el WhatsApp de quien atendió.", after: "En un CRM, con responsable y etapa." },
       { aspect: "Inventario", before: "Se cuenta a mano a fin de mes.", after: "Se descuenta con cada venta, por bodega." },
@@ -414,46 +390,62 @@ export const es = {
 
   contact: {
     title: "Cuéntanos qué te está frenando.",
-    intro: "Dos pasos y menos de un minuto. El diagnóstico no tiene costo.",
-    /** Two-step form (03 §3 C5): one tap, then four fields. */
-    step1: "Paso 1 de 2",
-    step2: "Paso 2 de 2",
+    intro: "Agenda una cita de diagnóstico: dos pasos, menos de un minuto y sin costo.",
+  },
+
+  /** Short booking flow. Header, hero, sticky bar, module panels and the final section all open it. */
+  booking: {
+    title: "Agendar cita",
+    intro: "Dos pasos, menos de un minuto. El diagnóstico no tiene costo.",
+    step: "Paso {n} de 2",
     painLegend: "¿Qué te está frenando?",
+    modulesTitle: "Para tu demo",
+    removeModule: "Quitar {module}",
+    chosen: "Elegiste",
+    change: "Cambiar",
     next: "Continuar",
-    back: "Cambiar",
-    chosen: "Elegiste:",
-    messageAll: "Hola, vi la página de SYDANEX y quiero contarles un problema de mi empresa.",
-    messagePain: "Hola, vi la página de SYDANEX. En mi empresa {pain} y quiero ver una demo.",
-    whatsappCta: "Prefiero escribir por WhatsApp",
     fields: {
       name: "Nombre",
-      contact: "WhatsApp o correo",
-      contactHint: "Te escribimos por donde prefieras. Número con indicativo si no es de Colombia.",
-      business: "Tipo de negocio",
-      businessHint: "Por ejemplo: ferretería, distribuidora, clínica veterinaria.",
-      team: "¿Cuántas personas trabajan contigo?",
-      teamOptions: ["1 a 5", "6 a 15", "16 a 50", "Más de 50"],
+      phone: "WhatsApp",
+      phoneHint: "Con indicativo si no es de Colombia.",
+      company: "Empresa",
+      optional: "opcional",
+      time: "¿A qué hora te queda mejor?",
     },
+    times: { manana: "Mañana", tarde: "Tarde" } satisfies Record<TimeSlot, string>,
     consent:
-      "Autorizo a SYDANEX Tech Group a usar mis datos solo para responder esta solicitud, según la Ley 1581 de 2012 y la",
+      "Autorizo a SYDANEX Tech Group a usar mis datos solo para agendar y responder esta solicitud, según la Ley 1581 de 2012 y la",
     consentLink: "política de tratamiento de datos",
-    sending: "Enviando…",
-    outcome: "Te respondemos en {responseTime}.",
     errors: {
+      pain: "Elige una opción para continuar.",
       name: "Escribe tu nombre.",
-      contact: "Escribe un WhatsApp (solo números) o un correo válido.",
-      business: "Cuéntanos a qué se dedica tu negocio.",
-      team: "Elige el tamaño de tu equipo.",
-      consent: "Necesitamos tu autorización para responderte.",
-      network: "No pudimos enviar tu solicitud. Escríbenos por WhatsApp y te atendemos enseguida.",
+      phone: "Escribe un WhatsApp válido, solo números.",
+      time: "Elige mañana o tarde.",
+      consent: "Necesitamos tu autorización para agendarte.",
     },
-    successMailto: "Listo. Abrimos tu correo con el mensaje escrito; solo falta que le des enviar.",
-    successEndpoint: "Recibimos tus datos. Te escribimos en {responseTime}.",
-    mailSubject: "Solicitud de demo desde la web",
+    successTitle: "¡Listo, {name}!",
+    successWhatsapp:
+      "Abrimos WhatsApp con tu mensaje escrito. Solo falta que le des enviar; te confirmamos la hora en {responseTime}.",
+    successBooking: "Abrimos el calendario con tus datos. Elige la hora que te quede mejor.",
+    reopen: "¿No se abrió? Ábrelo aquí",
+    close: "Cerrar",
+    restart: "Hacer otra solicitud",
+    whatsappDirect: "Prefiero escribir por WhatsApp",
+    /** WhatsApp message lines, kept short so they read well in the chat bubble. */
+    message: {
+      greeting: "Hola, quiero agendar una cita con SYDANEX.",
+      name: "Nombre",
+      company: "Empresa",
+      phone: "WhatsApp",
+      pain: "Lo que me frena",
+      modules: "Módulos de interés",
+      time: "Horario preferido",
+      consent: "Autorizo el tratamiento de mis datos según la Ley 1581 de 2012.",
+    },
+    stickyNote: "Diagnóstico sin costo",
   },
 
   footer: {
-    wordmark: "SYDANEX",
     tagline: "Software a la medida para pymes.",
     location: "Palmira, Valle del Cauca, Colombia",
     contactTitle: "Contacto",

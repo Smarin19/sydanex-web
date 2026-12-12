@@ -1,49 +1,71 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Check, HandTap } from "@phosphor-icons/react";
 import { copy } from "@/content";
-import { painPlate, plateIndex, plates } from "@/content/nucleo";
 import { painMap, painOrder } from "@/content/system";
 import type { PainId } from "@/content/types";
-import { nucleo } from "@/lib/nucleo-state";
 import { usePain } from "@/lib/stores";
-import { SectionIndex } from "@/components/ui/SectionIndex";
-import { NucleoDrawing } from "@/components/sections/nucleo/NucleoDrawing";
+import { cn } from "@/lib/cn";
+import { RevealHeading } from "@/components/ui/RevealHeading";
+import { BookingButton } from "@/components/booking/BookingButton";
+import { SystemDiagram } from "./SystemDiagram";
 
 /**
- * Pain picker (03 §5.9 "Live system"): one tap on a pain and the plate that solves it slides out of
- * the Núcleo drawing like a drawer (SVG; the 3D object lives only in the hero sequence). The panel swaps with a blur-masked crossfade (T10). The
- * choice carries over to the demo header and the contact form (shared store).
+ * "Sistema vivo": the modules SYDANEX builds, connected by data paths. The pain picker (a native
+ * radio group) lights up the modules and paths for that pain and explains what the demo would include.
+ * The choice is shared with the booking flow. Each module opens a panel (see SystemDiagram).
  */
 export function LiveSystem() {
   const s = copy.system;
   const [pain, setPain] = usePain();
+  const [visible, setVisible] = useState(false);
+  const figure = useRef<HTMLDivElement>(null);
+  const active = painMap[pain];
   const detail = s.pains[pain];
-  const plateId = painPlate[pain];
-  const index = plateIndex(plateId);
-  const plate = index >= 0 ? plates[index] : null;
 
   useEffect(() => {
-    nucleo.drawer = index;
-    window.dispatchEvent(new Event("nucleo:wake"));
-  }, [index]);
+    const el = figure.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) {
+          setVisible(true);
+          io.disconnect();
+        }
+      },
+      { threshold: 0.25 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   return (
-    <section id="por-donde" aria-labelledby="picker-title" className="section">
-      <div className="page">
-        <SectionIndex id="picker" />
-        <div className="grid-page mt-12 lg:mt-16">
-          <div className="col-span-4 sm:col-span-8 lg:col-span-6">
-            <h2 id="picker-title" className="t-h2 max-w-[16ch]">
-              {s.title}
-            </h2>
-            <p className="t-body-l mt-8 max-w-[44ch] text-muted">{s.intro}</p>
+    <section id="sistema" aria-labelledby="sistema-title" className="section relative">
+      <div className="container-page">
+        <div className="max-w-[46rem]">
+          <RevealHeading id="sistema-title" className="display-wide text-step-4 font-[680] tracking-[-0.02em]">
+            {s.title}
+          </RevealHeading>
+          <p className="mt-5 max-w-[38rem] text-step-1 text-muted">{s.intro}</p>
+        </div>
 
-            <fieldset className="mt-12">
-              <legend className="t-micro text-subtle">{s.legend}</legend>
-              <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-12 grid gap-10 lg:mt-16 lg:grid-cols-12 lg:gap-12">
+          <div className="lg:col-span-4">
+            <fieldset>
+              <legend className="font-display text-step-2 font-semibold text-fg">{s.legend}</legend>
+              <div className="mt-5 flex flex-wrap gap-2.5 lg:flex-col lg:items-stretch">
                 {painOrder.map((id: PainId) => (
-                  <label key={id} className="chip">
+                  <label
+                    key={id}
+                    className={cn(
+                      "relative flex min-h-11 cursor-pointer items-center gap-3 rounded-[var(--radius-control)] border px-4 py-2.5 text-step--1 font-medium transition-[background-color,border-color,color,transform] duration-200 active:scale-[0.98]",
+                      "has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent",
+                      pain === id
+                        ? "border-accent bg-raised text-fg"
+                        : "border-line-strong text-muted hover:border-n-9 hover:text-fg",
+                    )}
+                  >
                     <input
                       type="radio"
                       name="dolor"
@@ -52,52 +74,50 @@ export function LiveSystem() {
                       onChange={() => setPain(id)}
                       className="sr-only"
                     />
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "grid size-4 shrink-0 place-items-center rounded-full border transition-colors",
+                        pain === id ? "border-accent bg-accent" : "border-n-9",
+                      )}
+                    >
+                      {pain === id && <span className="size-1.5 rounded-full bg-bg" />}
+                    </span>
                     {s.pains[id].label}
                   </label>
                 ))}
               </div>
             </fieldset>
 
-            <div aria-live="polite" className="mt-10 border-t border-line pt-8">
-              <div key={pain} className="swap-in">
-                <p className="t-micro text-subtle">
-                  {plate ? (
-                    <>
-                      {s.plateTitle} <span className="t-mono text-cyan-text">{plate.code}</span> ·{" "}
-                      {copy.nucleo.plates[plate.id].name}
-                    </>
-                  ) : (
-                    <>
-                      {s.modulesTitle} · SDX-01 → SDX-06
-                    </>
-                  )}
-                </p>
-                <p className="mt-4 max-w-[52ch] text-text">{detail.summary}</p>
-                <h3 className="mt-8 t-micro text-subtle">{s.demoTitle}</h3>
-                <ol className="mt-3 border-t border-line">
-                  {detail.demo.map((line, i) => (
-                    <li key={line} className="grid grid-cols-[40px_1fr] border-b border-line py-3 t-small text-muted">
-                      <span className="t-mono text-subtle">{String(i + 1).padStart(2, "0")}</span>
-                      {line}
-                    </li>
-                  ))}
-                </ol>
-                <p className="sr-only">
-                  {s.modulesTitle}: {painMap[pain].modules.map((m) => s.modules[m].label).join(", ")}.
-                </p>
-              </div>
+            <div aria-live="polite" className="mt-8 border-t border-line pt-7">
+            <div
+              key={pain}
+              className="transition-[opacity,translate] duration-300 ease-out starting:translate-y-1.5 starting:opacity-0"
+            >
+              <p className="text-step-0 text-text">{detail.summary}</p>
+              <h3 className="mt-6 font-sans text-step--1 font-semibold text-fg">{s.demoTitle}</h3>
+              <ul className="mt-3 space-y-2.5">
+                {detail.demo.map((line) => (
+                  <li key={line} className="flex gap-3 text-step--1 text-muted">
+                    <Check aria-hidden size={16} weight="bold" className="mt-[0.2em] shrink-0 text-accent" />
+                    {line}
+                  </li>
+                ))}
+              </ul>
+              <p className="sr-only">
+                {s.modulesTitle}: {active.modules.map((m) => s.modules[m].label).join(", ")}.
+              </p>
+              <BookingButton className="mt-7 w-full xs:w-auto" />
             </div>
-            <a href="#demo" className="link-text mt-6">
-              {copy.hero.secondaryCta}
-            </a>
+            </div>
           </div>
 
-          <div className="relative hidden lg:col-span-5 lg:col-start-8 lg:block">
-            <div className="sticky top-[calc(var(--header-h)+10svh)] h-[70svh]">
-              <div className="pt-10">
-                <NucleoDrawing variant="exploded" selected={index} />
-              </div>
-            </div>
+          <div ref={figure} className="lg:col-span-8" data-visible={visible}>
+            <p className="mb-4 flex items-center gap-2 text-step--1 text-muted">
+              <HandTap aria-hidden size={18} className="shrink-0 text-accent" />
+              {s.hint}
+            </p>
+            <SystemDiagram activeModules={active.modules} activeEdges={active.edges} all={pain === "all"} />
           </div>
         </div>
       </div>
