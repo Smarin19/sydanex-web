@@ -22,8 +22,8 @@ export const site = {
     countryCode: "CO",
   },
   contact: {
-    // TODO(founders): real WhatsApp number, digits only, with country code (57 + 10 digits).
-    whatsapp: "573000000000",
+    // WhatsApp Business number (digits only, with country code). Confirmed by founders 2026-12-12.
+    whatsapp: "573156223218",
     // TODO(founders): real inbox, ideally on the company domain.
     email: "hola@sydanex.com",
     /**

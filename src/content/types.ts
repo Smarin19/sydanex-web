@@ -13,8 +13,6 @@ export type ModuleId =
 /** "all" = no specific pain picked: show the whole connected system. */
 export type PainId = "all" | "whatsapp" | "inventario" | "excel" | "manual";
 
-export type StageId = "nuevo" | "contactado" | "demo" | "cerrado";
-
 export type EdgeId = `${ModuleId}>${ModuleId}`;
 
 /** Preferred time of day for the booking call. */

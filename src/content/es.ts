@@ -1,4 +1,12 @@
-import type { ModuleId, PainId, StageId, TimeSlot } from "./types";
+import type { ModuleId, PainId, TimeSlot } from "./types";
+import type { SimEventId, SimNode } from "./simulator";
+
+/** A piece of the "sin sistema" pile in the day simulator. */
+export type SimArtifact =
+  | { kind: "chat"; text: string; meta: string }
+  | { kind: "note"; text: string }
+  | { kind: "loss"; text: string }
+  | { kind: "sheet"; rows: readonly (readonly [string, string])[] };
 
 /**
  * All Spanish copy for the site. Neutral Latin American Spanish, tuteo, sentence case.
@@ -26,6 +34,21 @@ export const es = {
 
   /** The one booking label, repeated at every decision point (header, hero, sticky bar, sections). */
   cta: "Agendar cita",
+
+  /** Header status pill: reflects what the visitor is doing with the system on the page. */
+  status: {
+    label: "Estado del sistema",
+    ready: "Sistema listo",
+    modules: "{n} módulos",
+    oneModule: "1 módulo",
+    test: "Procesando pedido…",
+    events: {
+      pedido: "Procesando pedido…",
+      stock: "Consultando inventario…",
+      agotado: "Reponiendo inventario…",
+      cierre: "Cerrando la caja…",
+    } satisfies Record<SimEventId, string>,
+  },
 
   nav: {
     items: [
@@ -83,59 +106,78 @@ export const es = {
   system: {
     title: "Empieza por lo que más te duele. Lo demás se conecta después.",
     intro:
-      "Cada módulo se conecta con los demás, así que lo que construimos no se rehace cuando tu empresa crece.",
+      "Arma tu sistema con los módulos que necesitas hoy. Todos comparten la misma información, así que lo que construimos primero no se rehace cuando sumas lo siguiente.",
     legend: "¿Dónde te duele?",
-    diagramLabel: "Mapa de módulos del sistema. Toca un módulo para ver qué hace.",
+    diagramLabel: "Mapa de módulos. Toca un módulo para sumarlo a tu sistema o quitarlo.",
     demoTitle: "Tu demo incluiría",
     modulesTitle: "Módulos",
-    hint: "Toca un módulo para ver qué hace y súmalo a tu demo.",
+    hint: "Toca los módulos para armar tu sistema y pruébalo con un pedido.",
+    builder: {
+      title: "Tu sistema",
+      empty: "Elige un dolor o toca los módulos del mapa para armarlo.",
+    },
+    test: {
+      button: "Probar mi sistema",
+      title: "Pedido de prueba: 12 bultos de arroz por WhatsApp",
+      noWhatsapp: "Sin WhatsApp conectado, este pedido llegaría por llamada y alguien tendría que anotarlo.",
+      done: "{n} módulos reaccionaron solos, sin que nadie copiara un dato.",
+      reactions: {
+        whatsapp: "mensaje recibido y respondido en 1 minuto.",
+        leads: "contacto registrado con su origen.",
+        crm: "cliente creado con su historial.",
+        inventario: "12 bultos reservados en bodega.",
+        finanzas: "factura #1024 generada.",
+        automatizaciones: "recordatorio de pago programado.",
+        reportes: "ventas del día actualizadas.",
+      } satisfies Record<ModuleId, string>,
+    },
     panel: {
       does: "Qué hace",
       example: "Ejemplo",
-      include: "Incluir en mi demo",
+      include: "En mi sistema",
       close: "Cerrar",
     },
     modules: {
       whatsapp: {
         label: "WhatsApp",
-        detail: "Conversaciones con clientes",
-        does: "Reúne los chats de tus clientes en un solo número, con historial y una persona responsable.",
-        example: "Un cliente pregunta por su pedido a las 9 p. m. y el mensaje queda asignado a alguien del equipo.",
+        detail: "Atención centralizada",
+        does: "Centraliza las conversaciones de tus clientes en un solo número, con historial completo y un responsable por chat.",
+        example: "Un cliente escribe a las 9 p. m. y su mensaje queda asignado y visible para el equipo al día siguiente.",
       },
       leads: {
         label: "Leads",
-        detail: "Quién te escribió y de dónde",
-        does: "Registra quién te escribió, de dónde llegó y en qué quedó cada conversación.",
-        example: "Ves que esta semana llegaron 12 contactos de Instagram y que 3 siguen sin respuesta.",
+        detail: "Origen y seguimiento",
+        does: "Registra cada contacto con su canal de origen y el estado de la conversación, para que ninguno se quede sin respuesta.",
+        example: "Ves que esta semana llegaron 12 contactos desde Instagram y que 3 siguen pendientes.",
       },
       crm: {
         label: "CRM",
-        detail: "Clientes, cotizaciones y ventas",
-        does: "Guarda clientes, cotizaciones y ventas con todo su historial, en un mismo lugar.",
-        example: "Abres la ficha de un cliente y ves qué compró, qué se le cotizó y quién lo atendió.",
+        detail: "Clientes y ventas",
+        does: "Concentra clientes, cotizaciones y ventas con su historial, en una sola ficha por cliente.",
+        example: "Abres un cliente y ves qué compró, qué se le cotizó y quién lo atendió.",
       },
       inventario: {
         label: "Inventario",
         detail: "Existencias por bodega",
-        does: "Lleva las existencias por bodega y las descuenta con cada venta.",
-        example: "Te llega un aviso cuando un producto baja del mínimo, antes de quedarte sin él.",
+        does: "Controla existencias por bodega y las descuenta automáticamente con cada venta.",
+        example: "Recibes un aviso cuando un producto llega a su mínimo, antes de quedarte sin él.",
       },
       finanzas: {
         label: "Finanzas",
         detail: "Ingresos, gastos y cartera",
-        does: "Reúne ingresos, gastos y cartera, sin armar el Excel de fin de mes.",
+        does: "Reúne ingresos, gastos y cartera en tiempo real, sin consolidar archivos a fin de mes.",
         example: "Sabes qué clientes tienen facturas vencidas, desde cuándo y por cuánto.",
       },
       automatizaciones: {
         label: "Automatizaciones",
-        detail: "Lo repetitivo, sin manos",
-        does: "Hace solo lo repetitivo: seguimientos, cobros y tareas, a tiempo y con registro.",
+        detail: "Tareas repetitivas",
+        does: "Ejecuta seguimientos, cobros y tareas recurrentes a tiempo, y deja registro de cada acción.",
         example: "Si un cliente lleva 3 días sin responder, el sistema le envía un recordatorio.",
       },
       reportes: {
         label: "Reportes y ERP",
-        detail: "Toda la operación en números",
-        does: "Muestra toda la operación en números, listos cuando los necesitas.",
+        detail: "Indicadores de la operación",
+        does: "Convierte la operación en indicadores claros, disponibles en cualquier momento.",
         example: "La utilidad del mes sale en un reporte, sin copiar y pegar entre archivos.",
       },
     } satisfies Record<ModuleId, { label: string; detail: string; does: string; example: string }>,
@@ -194,32 +236,112 @@ export const es = {
   },
 
   demo: {
-    title: "Así se mueve una venta en tu sistema.",
+    title: "Mira el cambio en un día de trabajo.",
     intro:
-      "Arrastra una tarjeta a la siguiente etapa o usa las flechas. Es el mismo tipo de pantalla que construimos, con datos inventados.",
-    badge: "Datos de ejemplo",
-    appTitle: "Ventas",
-    boardLabel: "Ejemplo de embudo de ventas",
-    reset: "Reiniciar ejemplo",
-    prev: "Mover {company} a {stage}",
-    next: "Mover {company} a {stage}",
-    moved: "{company} pasó a {stage}.",
-    empty: "Suelta aquí una tarjeta",
-    inPipeline: "En negociación",
-    closed: "Cerrado",
-    source: "Origen",
-    stages: {
-      nuevo: "Nuevo",
-      contactado: "Contactado",
-      demo: "Demo agendada",
-      cerrado: "Cerrado",
-    } satisfies Record<StageId, string>,
+      "El mismo martes en una distribuidora, contado dos veces: como se trabaja hoy y como se trabaja con un sistema conectado. Toca cada momento del día o reprodúcelo completo.",
+    badge: "Ejemplo ilustrativo",
+    business: "Distribuidora ficticia, cifras de ejemplo",
+    play: "Ver un día completo",
+    pause: "Pausar",
+    replay: "Ver el día de nuevo",
+    reset: "Reiniciar",
+    scrubber: "Avanzar el día",
+    dayStart: "8:00 a. m.",
+    eventsLabel: "Momentos del día",
+    worldsLabel: "Versión del día",
+    worlds: {
+      before: { title: "Hoy, sin sistema", note: "WhatsApp, cuaderno y Excel" },
+      after: { title: "Con SYDANEX", note: "Cada módulo reacciona solo" },
+    },
+    unseen: "hay cambios",
+    swipeHint: "Desliza o toca para comparar",
+    metrics: {
+      response: "Respuesta promedio",
+      lost: "Pedidos perdidos",
+      hours: "Horas en Excel",
+      sales: "Ventas registradas",
+    },
+    other: "Sin sistema: {value}",
+    emptyBefore: "Así arranca el día: un celular, un cuaderno y un Excel.",
+    emptyAfter: "Toca un momento del día y míralo pasar por cada módulo.",
+    idle: "En espera",
+    events: {
+      pedido: {
+        time: "9:12 a. m.",
+        label: "Llega un pedido por WhatsApp",
+        before: [
+          { kind: "chat", text: "Buenos días, ¿me despachan 12 bultos de arroz para mañana?", meta: "Sin responder · 47 min" },
+          { kind: "note", text: "Pedido Don Pepe: ¿12 o 15 bultos?" },
+        ],
+        after: {
+          whatsapp: "Respondido en 1 minuto, con confirmación",
+          crm: "Cliente creado: Tienda Don Pepe",
+          inventario: "12 bultos reservados en bodega",
+          finanzas: "Factura #1024 por $480.000",
+        },
+      },
+      stock: {
+        time: "10:40 a. m.",
+        label: "Un cliente pregunta por stock",
+        before: [
+          { kind: "chat", text: "¿Tienen cemento gris? Necesito 20 bultos hoy.", meta: "Sin responder · 1 h 35 min" },
+          { kind: "loss", text: "Venta perdida: le compró a otro proveedor." },
+        ],
+        after: {
+          whatsapp: "Respuesta en 1 minuto: hay 34 bultos",
+          crm: "Cotización aceptada por $320.000",
+          inventario: "20 bultos apartados para hoy",
+        },
+      },
+      agotado: {
+        time: "2:15 p. m.",
+        label: "Se acaba un producto",
+        before: [
+          { kind: "sheet", rows: [["Arroz x 25", "40 und."], ["Última actualización", "hace 9 días"]] },
+          { kind: "loss", text: "Se vendió arroz que ya no había: pedido cancelado." },
+        ],
+        after: {
+          inventario: "Alerta: arroz bajo el mínimo (8 bultos)",
+          finanzas: "Orden de compra lista para aprobar",
+          reportes: "Reposición registrada con proveedor y fecha",
+        },
+      },
+      cierre: {
+        time: "6:00 p. m.",
+        label: "Cierre de caja",
+        before: [
+          { kind: "sheet", rows: [["=SUMA(B2:B90)", "#¡REF!"], ["Diferencia en caja", "-$95.000"]] },
+          { kind: "note", text: "2 horas cuadrando caja. Mañana se revisa." },
+        ],
+        after: {
+          finanzas: "Caja cuadrada, sin diferencias",
+          reportes: "Ventas del día: $800.000, enviadas a tu WhatsApp",
+        },
+      },
+    } satisfies Record<
+      SimEventId,
+      {
+        time: string;
+        label: string;
+        before: readonly SimArtifact[];
+        after: Partial<Record<SimNode, string>>;
+      }
+    >,
+    announce: "{time}. {label}. Sin sistema: {before}. Con SYDANEX: {after}.",
+    summary: {
+      title: "En un día de ejemplo",
+      saved: "pedidos salvados",
+      hours: "horas fuera del Excel",
+      sales: "en ventas registradas, contra {before} sin sistema",
+      note: "Cifras ilustrativas para mostrar el cambio, no resultados medidos.",
+      lead: "En el diagnóstico armamos este mismo ejercicio con los números de tu empresa.",
+    },
   },
 
   projects: {
     title: "Proyectos en los que ha participado nuestro equipo.",
     intro:
-      "Sistemas internacionales con automatizaciones de punta a punta. Es experiencia del equipo: el detalle de cada proyecto depende de lo que cada cliente autorice publicar.",
+      "Plataformas y automatizaciones de punta a punta para empresas de otros países. Es experiencia previa del equipo: el detalle de cada proyecto depende de lo que cada cliente autorice publicar.",
     pending: "Sector y país por confirmar",
     source: "Experiencia del equipo, no clientes de SYDANEX Tech Group.",
   },
@@ -259,7 +381,7 @@ export const es = {
   founders: {
     title: "Hablas directamente con quienes construyen tu sistema.",
     intro:
-      "Somos dos, en Palmira, Valle del Cauca. Quien te escucha en el diagnóstico es quien construye y quien te acompaña después.",
+      "Somos un equipo de dos en Palmira, Valle del Cauca. Quien te escucha en el diagnóstico es quien construye tu sistema y quien te acompaña después de la entrega.",
     photoPending: "Foto de {name} pendiente",
     photoAlt: "Retrato de {name}",
     people: [
@@ -267,13 +389,13 @@ export const es = {
         key: "santiago",
         name: "Santiago Marín",
         role: "Desarrollo de software, sistemas y automatizaciones",
-        bio: "Lleva más de 4 años construyendo software, sistemas y automatizaciones. Diseña y programa cada sistema de SYDANEX, y es quien te presenta la demo.",
+        bio: "Desarrollador de software con más de 4 años diseñando sistemas y automatizaciones. En SYDANEX lidera la arquitectura y el desarrollo de cada proyecto, y es quien te presenta la demo con tus procesos.",
       },
       {
         key: "daniel",
         name: "Daniel Borrero",
         role: "Producción audiovisual, contenido y campañas",
-        bio: "Creador audiovisual con 4 años en comunicación visual y producción de contenido. Ha hecho videos comerciales, contenido para redes, campañas publicitarias y estrategias visuales para empresas, marcas y emprendimientos. En SYDANEX se encarga de que tu negocio se vea bien y de que los clientes te encuentren.",
+        bio: "Creador audiovisual con 4 años en comunicación visual y producción de contenido. Ha hecho videos comerciales, contenido para redes, campañas publicitarias y estrategias visuales para empresas, marcas y emprendimientos. En SYDANEX lidera la imagen y la comunicación: que tu negocio se vea profesional y que tus clientes te encuentren.",
       },
     ] as const,
   },
@@ -317,7 +439,7 @@ export const es = {
 
   comparison: {
     title: "Antes, y con SYDANEX.",
-    intro: "Lo mismo que haces hoy, puesto en un sistema. Sin promesas de porcentajes: así cambia el día a día.",
+    intro: "Los mismos procesos que tienes hoy, ordenados en un sistema. Sin promesas de porcentajes: así cambia el trabajo diario.",
     columns: { aspect: "Tu operación", before: "Antes", after: "Con SYDANEX" },
     rows: [
       { aspect: "Clientes y pedidos", before: "En el WhatsApp de quien atendió.", after: "En un CRM, con responsable y etapa." },
@@ -351,7 +473,7 @@ export const es = {
     items: [
       {
         q: "¿Cuánto cuesta un sistema?",
-        a: "Depende de cuántos módulos necesitas, cuántas personas lo usan y qué datos hay que migrar. Después del diagnóstico te enviamos el precio por escrito, dividido por fases, para que sepas cuánto pagas en cada una.",
+        a: "Depende de los módulos que necesitas, de cuántas personas lo van a usar y de los datos que hay que migrar. Después del diagnóstico recibes una propuesta por escrito, dividida por fases, con el precio de cada una.",
       },
       {
         q: "¿Cuánto se demora?",
@@ -383,14 +505,14 @@ export const es = {
       },
       {
         q: "¿Qué pasa después de la entrega?",
-        a: "Seguimos contigo: soporte, ajustes y nuevos módulos cuando los necesites. El sistema crece con tu empresa, sin rehacer lo que ya funciona.",
+        a: "Seguimos contigo con soporte, ajustes y nuevos módulos cuando los necesites. El sistema crece con tu empresa sin rehacer lo que ya funciona.",
       },
     ],
   },
 
   contact: {
     title: "Cuéntanos qué te está frenando.",
-    intro: "Agenda una cita de diagnóstico: dos pasos, menos de un minuto y sin costo.",
+    intro: "Agenda un diagnóstico sin costo. Son dos pasos y toma menos de un minuto.",
   },
 
   /** Short booking flow. Header, hero, sticky bar, module panels and the final section all open it. */

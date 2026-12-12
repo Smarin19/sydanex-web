@@ -1,28 +1,35 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, HandTap } from "@phosphor-icons/react";
-import { copy } from "@/content";
-import { painMap, painOrder } from "@/content/system";
+import { Check, HandTap, PaperPlaneTilt, WarningCircle } from "@phosphor-icons/react";
+import { copy, fmt } from "@/content";
+import { modules, painMap, painOrder } from "@/content/system";
+import { testOrder } from "@/content/simulator";
 import type { PainId } from "@/content/types";
-import { usePain } from "@/lib/stores";
+import { flashActivity, setDemoModules, useDemoModules, usePain } from "@/lib/stores";
 import { cn } from "@/lib/cn";
 import { RevealHeading } from "@/components/ui/RevealHeading";
 import { BookingButton } from "@/components/booking/BookingButton";
-import { SystemDiagram } from "./SystemDiagram";
+import { SystemDiagram, TEST_STEP_MS, type TestRun } from "./SystemDiagram";
+
+const sameSet = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
 /**
- * "Sistema vivo": the modules SYDANEX builds, connected by data paths. The pain picker (a native
- * radio group) lights up the modules and paths for that pain and explains what the demo would include.
- * The choice is shared with the booking flow. Each module opens a panel (see SystemDiagram).
+ * "Arma tu sistema": the pain picker (native radio group) loads a starting set of modules, and every
+ * module on the map toggles in or out. The selection is the shared demo-modules store, so it travels
+ * to the booking flow. "Probar mi sistema" sends a test order through the selected modules only.
  */
 export function LiveSystem() {
   const s = copy.system;
   const [pain, setPain] = usePain();
+  const [selected] = useDemoModules();
   const [visible, setVisible] = useState(false);
+  const [run, setRun] = useState<TestRun | null>(null);
   const figure = useRef<HTMLDivElement>(null);
-  const active = painMap[pain];
-  const detail = s.pains[pain];
+  const matched = painOrder.find((p) => p === pain && sameSet(painMap[p].modules, selected));
+  const detail = matched ? s.pains[matched] : null;
+  const path = testOrder.filter((m) => selected.includes(m));
+  const count = selected.length === 1 ? copy.status.oneModule : fmt(copy.status.modules, { n: selected.length });
 
   useEffect(() => {
     const el = figure.current;
@@ -40,6 +47,18 @@ export function LiveSystem() {
     return () => io.disconnect();
   }, []);
 
+  const choose = (id: PainId) => {
+    setPain(id);
+    setDemoModules(id === "all" ? modules : painMap[id].modules);
+    setRun(null);
+  };
+
+  const test = () => {
+    if (path.length === 0) return;
+    setRun((cur) => ({ id: (cur?.id ?? 0) + 1, path }));
+    flashActivity(copy.status.test, path.length * TEST_STEP_MS + 900);
+  };
+
   return (
     <section id="sistema" aria-labelledby="sistema-title" className="section relative">
       <div className="container-page">
@@ -47,77 +66,132 @@ export function LiveSystem() {
           <RevealHeading id="sistema-title" className="display-wide text-step-4 font-[680] tracking-[-0.02em]">
             {s.title}
           </RevealHeading>
-          <p className="mt-5 max-w-[38rem] text-step-1 text-muted">{s.intro}</p>
+          <p className="mt-5 max-w-[40rem] text-step-1 text-muted">{s.intro}</p>
         </div>
 
-        <div className="mt-12 grid gap-10 lg:mt-16 lg:grid-cols-12 lg:gap-12">
-          <div className="lg:col-span-4">
-            <fieldset>
-              <legend className="font-display text-step-2 font-semibold text-fg">{s.legend}</legend>
-              <div className="mt-5 flex flex-wrap gap-2.5 lg:flex-col lg:items-stretch">
-                {painOrder.map((id: PainId) => (
-                  <label
-                    key={id}
+        <div className="mt-12 grid gap-8 lg:mt-16 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:gap-y-8">
+          <fieldset className="lg:col-span-4 lg:row-start-1">
+            <legend className="font-display text-step-2 font-semibold text-fg">{s.legend}</legend>
+            <div className="mt-5 flex flex-wrap gap-2.5 lg:flex-col lg:items-stretch">
+              {painOrder.map((id: PainId) => (
+                <label
+                  key={id}
+                  className={cn(
+                    "relative flex min-h-11 cursor-pointer items-center gap-3 rounded-[var(--radius-control)] border px-4 py-2.5 text-step--1 font-medium transition-[background-color,border-color,color,transform] duration-200 active:scale-[0.98]",
+                    "has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent",
+                    matched === id ? "border-touch/80 bg-raised text-fg" : "border-line-strong text-muted hover:border-n-9 hover:text-fg",
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="dolor"
+                    value={id}
+                    checked={matched === id}
+                    onChange={() => choose(id)}
+                    className="sr-only"
+                  />
+                  <span
+                    aria-hidden
                     className={cn(
-                      "relative flex min-h-11 cursor-pointer items-center gap-3 rounded-[var(--radius-control)] border px-4 py-2.5 text-step--1 font-medium transition-[background-color,border-color,color,transform] duration-200 active:scale-[0.98]",
-                      "has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent",
-                      pain === id
-                        ? "border-accent bg-raised text-fg"
-                        : "border-line-strong text-muted hover:border-n-9 hover:text-fg",
+                      "grid size-4 shrink-0 place-items-center rounded-full border transition-colors",
+                      matched === id ? "border-touch bg-touch" : "border-n-9",
                     )}
                   >
-                    <input
-                      type="radio"
-                      name="dolor"
-                      value={id}
-                      checked={pain === id}
-                      onChange={() => setPain(id)}
-                      className="sr-only"
-                    />
-                    <span
-                      aria-hidden
-                      className={cn(
-                        "grid size-4 shrink-0 place-items-center rounded-full border transition-colors",
-                        pain === id ? "border-accent bg-accent" : "border-n-9",
-                      )}
-                    >
-                      {pain === id && <span className="size-1.5 rounded-full bg-bg" />}
-                    </span>
-                    {s.pains[id].label}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-
-            <div aria-live="polite" className="mt-8 border-t border-line pt-7">
-            <div
-              key={pain}
-              className="transition-[opacity,translate] duration-300 ease-out starting:translate-y-1.5 starting:opacity-0"
-            >
-              <p className="text-step-0 text-text">{detail.summary}</p>
-              <h3 className="mt-6 font-sans text-step--1 font-semibold text-fg">{s.demoTitle}</h3>
-              <ul className="mt-3 space-y-2.5">
-                {detail.demo.map((line) => (
-                  <li key={line} className="flex gap-3 text-step--1 text-muted">
-                    <Check aria-hidden size={16} weight="bold" className="mt-[0.2em] shrink-0 text-accent" />
-                    {line}
-                  </li>
-                ))}
-              </ul>
-              <p className="sr-only">
-                {s.modulesTitle}: {active.modules.map((m) => s.modules[m].label).join(", ")}.
-              </p>
-              <BookingButton className="mt-7 w-full xs:w-auto" />
+                    {matched === id && <span className="size-1.5 rounded-full bg-bg" />}
+                  </span>
+                  {s.pains[id].label}
+                </label>
+              ))}
             </div>
-            </div>
-          </div>
+          </fieldset>
 
-          <div ref={figure} className="lg:col-span-8" data-visible={visible}>
+          <div ref={figure} className="lg:col-span-8 lg:col-start-5 lg:row-span-2 lg:row-start-1" data-visible={visible}>
             <p className="mb-4 flex items-center gap-2 text-step--1 text-muted">
-              <HandTap aria-hidden size={18} className="shrink-0 text-accent" />
+              <HandTap aria-hidden size={18} className="shrink-0 text-touch" />
               {s.hint}
             </p>
-            <SystemDiagram activeModules={active.modules} activeEdges={active.edges} all={pain === "all"} />
+            <SystemDiagram selected={selected} run={run} />
+          </div>
+
+          <div className="border-t border-line pt-7 lg:col-span-4 lg:row-start-2">
+            <div aria-live="polite">
+              <h3 className="flex items-baseline justify-between gap-3 font-display text-step-1 font-semibold text-fg">
+                {s.builder.title}
+                <span className="tabular font-sans text-step--1 font-medium text-touch">{selected.length > 0 && count}</span>
+              </h3>
+              {selected.length === 0 ? (
+                <p className="mt-2 text-step--1 text-muted">{s.builder.empty}</p>
+              ) : (
+                <ul className="mt-3 flex flex-wrap gap-1.5">
+                  {testOrder
+                    .filter((m) => selected.includes(m))
+                    .map((m) => (
+                      <li
+                        key={m}
+                        className="rounded-full border border-touch/45 bg-touch/[0.07] px-2.5 py-1 text-step--2 font-medium text-fg"
+                      >
+                        {s.modules[m].label}
+                      </li>
+                    ))}
+                </ul>
+              )}
+              {detail && (
+                <div
+                  key={matched}
+                  className="mt-5 transition-[opacity,translate] duration-300 ease-out starting:translate-y-1.5 starting:opacity-0"
+                >
+                  <p className="text-step--1 text-text">{detail.summary}</p>
+                  <ul className="mt-3 space-y-2">
+                    {detail.demo.map((line) => (
+                      <li key={line} className="flex gap-2.5 text-step--1 text-muted">
+                        <Check aria-hidden size={16} weight="bold" className="mt-[0.2em] shrink-0 text-accent" />
+                        {line}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-6 flex flex-col gap-2.5 xs:flex-row lg:flex-col xl:flex-row">
+              <button type="button" onClick={test} disabled={path.length === 0} className="btn btn-secondary">
+                <PaperPlaneTilt aria-hidden size={17} weight="bold" />
+                {s.test.button}
+              </button>
+              <BookingButton />
+            </div>
+
+            {run && (
+              <div key={run.id} aria-live="polite" className="mt-6">
+                <p className="text-step--2 font-semibold text-muted">{s.test.title}</p>
+                <ol className="mt-2.5 flex flex-col gap-1.5">
+                  {!run.path.includes("whatsapp") && (
+                    <li className="flex items-start gap-2 text-step--2 text-danger-text">
+                      <WarningCircle aria-hidden size={15} className="mt-[0.15em] shrink-0" />
+                      {s.test.noWhatsapp}
+                    </li>
+                  )}
+                  {run.path.map((m, i) => (
+                    <li
+                      key={m}
+                      className="flex w-fit items-start gap-2 rounded-[var(--radius-control)] border border-accent/35 bg-accent/[0.06] px-2.5 py-1.5 text-step--2 text-text transition-[opacity,translate] duration-300 ease-[var(--ease-out-strong)] starting:translate-y-1 starting:opacity-0"
+                      style={{ transitionDelay: `${i * TEST_STEP_MS + 150}ms` }}
+                    >
+                      <Check aria-hidden size={14} weight="bold" className="mt-[0.15em] shrink-0 text-accent" />
+                      <span>
+                        <span className="font-semibold text-fg">{s.modules[m].label}:</span> {s.test.reactions[m]}
+                      </span>
+                    </li>
+                  ))}
+                  <li
+                    className="pt-1 text-step--2 text-muted transition-opacity duration-300 starting:opacity-0"
+                    style={{ transitionDelay: `${run.path.length * TEST_STEP_MS + 200}ms` }}
+                  >
+                    {fmt(s.test.done, { n: run.path.length })}
+                  </li>
+                </ol>
+              </div>
+            )}
           </div>
         </div>
       </div>

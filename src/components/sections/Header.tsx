@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { List, WhatsappLogo, X } from "@phosphor-icons/react";
-import { copy } from "@/content";
+import { copy, fmt } from "@/content";
+import { useActivity, useDemoModules } from "@/lib/stores";
 import { Logo } from "@/components/brand/Logo";
 import { BookingButton } from "@/components/booking/BookingButton";
 import { withBase } from "@/lib/base-path";
@@ -67,15 +68,19 @@ export function Header({ home = true }: Props) {
         )}
       >
         <div className="container-page flex h-[var(--header-h)] items-center justify-between gap-6">
-          {home ? (
-            <a href="#inicio" aria-label={copy.a11y.home} className="-m-1 rounded-[var(--radius-control)] p-1">
-              <Logo />
-            </a>
-          ) : (
-            <Link href="/" aria-label={copy.a11y.home} className="-m-1 rounded-[var(--radius-control)] p-1">
-              <Logo />
-            </Link>
-          )}
+          <div className="flex min-w-0 items-center gap-3">
+            {home ? (
+              <a href="#inicio" aria-label={copy.a11y.home} className="relative -m-1 rounded-[var(--radius-control)] p-1">
+                <Logo />
+                <StatusDot />
+              </a>
+            ) : (
+              <Link href="/" aria-label={copy.a11y.home} className="-m-1 rounded-[var(--radius-control)] p-1">
+                <Logo />
+              </Link>
+            )}
+            {home && <StatusPill />}
+          </div>
 
           <nav aria-label={copy.a11y.mainNav} className="hidden lg:block">
             <ul className="flex items-center gap-7">
@@ -139,5 +144,50 @@ export function Header({ home = true }: Props) {
         </div>
       </header>
     </>
+  );
+}
+
+/** Resting status, or what is flowing through the page's system right now. */
+function useStatus() {
+  const activity = useActivity();
+  const [mods] = useDemoModules();
+  const count = mods.length === 1 ? copy.status.oneModule : fmt(copy.status.modules, { n: mods.length });
+  const text = activity ?? (mods.length > 0 ? `${copy.status.ready} · ${count}` : copy.status.ready);
+  return { text, busy: activity !== null, built: mods.length > 0 };
+}
+
+/** Concept B's live pill next to the logo: subtle, polite live region, never steals focus. */
+function StatusPill() {
+  const { text, busy, built } = useStatus();
+  return (
+    <span
+      role="status"
+      aria-label={copy.status.label}
+      className="sr-only md:not-sr-only md:inline-flex md:items-center md:gap-2 md:whitespace-nowrap md:rounded-full md:border md:border-line md:px-2.5 md:py-1 md:text-[0.75rem] md:font-medium md:text-muted lg:hidden xl:inline-flex"
+    >
+      <span
+        aria-hidden
+        className={cn(
+          "size-1.5 shrink-0 rounded-full transition-colors duration-300",
+          busy ? "bg-accent motion-safe:animate-pulse" : built ? "bg-touch" : "bg-n-9",
+        )}
+      />
+      <span className="tabular">{text}</span>
+    </span>
+  );
+}
+
+/** Phones: the pill folds into a dot on the mark (the text stays in the live region above). */
+function StatusDot() {
+  const { busy, built } = useStatus();
+  if (!busy && !built) return null;
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "absolute right-[calc(100%-2.25rem)] top-0.5 size-2 rounded-full ring-2 ring-bg md:hidden",
+        busy ? "bg-accent motion-safe:animate-pulse" : "bg-touch",
+      )}
+    />
   );
 }

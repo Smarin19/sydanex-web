@@ -32,7 +32,29 @@ export const motionPausedStore = createStore<boolean>(false);
 export const demoModulesStore = createStore<readonly ModuleId[]>([]);
 export const bookingOpenStore = createStore<boolean>(false);
 
+/** Live status for the header pill: a short message while something flows through the system. */
+export const activityStore = createStore<string | null>(null);
+
 export const openBooking = () => bookingOpenStore.set(true);
+
+export const setDemoModules = (ids: readonly ModuleId[]) => demoModulesStore.set([...ids]);
+export const addDemoModules = (ids: readonly ModuleId[]) => {
+  const cur = demoModulesStore.get();
+  const next = [...cur, ...ids.filter((id) => !cur.includes(id))];
+  if (next.length !== cur.length) demoModulesStore.set(next);
+};
+
+let activityTimer: ReturnType<typeof setTimeout> | undefined;
+/** Shows `text` in the header pill for `ms`, then returns to the resting status. */
+export function flashActivity(text: string, ms: number) {
+  clearTimeout(activityTimer);
+  activityStore.set(text);
+  activityTimer = setTimeout(() => activityStore.set(null), ms);
+}
+
+export function useActivity(): string | null {
+  return useSyncExternalStore(activityStore.subscribe, activityStore.get, activityStore.get);
+}
 
 export function useDemoModules(): [readonly ModuleId[], (id: ModuleId) => void] {
   const value = useSyncExternalStore(demoModulesStore.subscribe, demoModulesStore.get, demoModulesStore.get);
