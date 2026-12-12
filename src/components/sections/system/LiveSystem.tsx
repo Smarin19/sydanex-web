@@ -7,13 +7,12 @@ import { painMap, painOrder } from "@/content/system";
 import type { PainId } from "@/content/types";
 import { nucleo } from "@/lib/nucleo-state";
 import { usePain } from "@/lib/stores";
-import { NucleoAnchor } from "@/components/ui/NucleoAnchor";
 import { SectionIndex } from "@/components/ui/SectionIndex";
 import { NucleoDrawing } from "@/components/sections/nucleo/NucleoDrawing";
 
 /**
  * Pain picker (03 §5.9 "Live system"): one tap on a pain and the plate that solves it slides out of
- * the Núcleo like a drawer, its channel lit. The panel swaps with a blur-masked crossfade (T10). The
+ * the Núcleo drawing like a drawer (SVG; the 3D object lives only in the hero sequence). The panel swaps with a blur-masked crossfade (T10). The
  * choice carries over to the demo header and the contact form (shared store).
  */
 export function LiveSystem() {
@@ -95,8 +94,7 @@ export function LiveSystem() {
 
           <div className="relative hidden lg:col-span-5 lg:col-start-8 lg:block">
             <div className="sticky top-[calc(var(--header-h)+10svh)] h-[70svh]">
-              <NucleoAnchor kind="system" className="h-full w-full" />
-              <div className="nucleo-static pt-10">
+              <div className="pt-10">
                 <NucleoDrawing variant="exploded" selected={index} />
               </div>
             </div>

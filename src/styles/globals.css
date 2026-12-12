@@ -632,8 +632,9 @@ html[data-nucleo="static"] .nucleo-live {
   display: none;
 }
 
+/* 270svh track = 1.7 viewports pinned for the whole chaos → order → exploded → reassembled run. */
 .sequence-track {
-  height: 420svh;
+  height: 270svh;
 }
 html:not([data-js]) .sequence-track,
 html[data-nucleo="static"] .sequence-track {

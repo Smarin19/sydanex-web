@@ -1,13 +1,11 @@
 import { copy } from "@/content";
 import { RevealHeading } from "@/components/ui/RevealHeading";
 import { SectionIndex } from "@/components/ui/SectionIndex";
-import { NucleoAnchor } from "@/components/ui/NucleoAnchor";
 import { PainRows } from "./PainRows";
 
 /**
- * "¿Te suena?" (03 §5.9 Pains): dark. The Núcleo shrinks to columns 9-12 and goes back toward chaos:
- * the plate that fixes the pain in view slips out of register. Rows are static; the H2 is the
- * section's one entrance (T1).
+ * "¿Te suena?" (03 §5.9 Pains): dark. Rows are static; the H2 is the section's one entrance (T1).
+ * The 3D Núcleo no longer follows the visitor here: it lives only in the hero sequence.
  */
 export function Pains() {
   const p = copy.pains;
@@ -25,11 +23,6 @@ export function Pains() {
             <p className="t-h3 mt-16 max-w-[30ch]">
               <span className="text-muted">{p.closing[0]}</span> {p.closing[1]}
             </p>
-          </div>
-          <div className="relative hidden lg:col-span-4 lg:col-start-9 lg:block">
-            <div className="sticky top-[calc(var(--header-h)+12svh)] h-[64svh]">
-              <NucleoAnchor kind="pains" className="h-full w-full" />
-            </div>
           </div>
         </div>
       </div>

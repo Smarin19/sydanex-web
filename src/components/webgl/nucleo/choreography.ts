@@ -73,17 +73,21 @@ export type StackTargets = {
 
 const DEG = Math.PI / 180;
 
-/** Targets for the pinned sequence, p = 0..1. Plates register bottom to top. */
+/**
+ * Targets for the pinned sequence, p = 0..1 (the track pins for ~1.7 viewports). Plates register
+ * bottom to top. Every stretch of the track moves something (no long holds): register 0.02–0.33,
+ * separate 0.34–0.5, truck while exploded 0.5–0.72, close 0.72–0.84, pulse 0.8–0.95.
+ */
 export function sequenceTargets(p: number, count: number): StackTargets {
   const align = Array.from({ length: count }, (_, i) => {
     const j = count - 1 - i; // bottom plate first
-    const start = 0.03 + j * 0.028;
-    return snap(seg(p, start, start + 0.1));
+    const start = 0.02 + j * 0.038;
+    return snap(seg(p, start, start + 0.12));
   });
   const A = align.reduce((s, a) => s + a, 0) / count;
-  const explode = easeInOutCubic(seg(p, 0.34, 0.47)) - easeInOutCubic(seg(p, 0.8, 0.9));
-  const truck = easeInOutCubic(seg(p, 0.47, 0.8));
-  const pulse = p >= 0.86 && p <= 0.99 ? -1 + seg(p, 0.86, 0.98) * (count + 1) : -9;
+  const explode = easeInOutCubic(seg(p, 0.34, 0.5)) - easeInOutCubic(seg(p, 0.72, 0.84));
+  const truck = easeInOutCubic(seg(p, 0.5, 0.72));
+  const pulse = p >= 0.8 && p <= 0.97 ? -1 + seg(p, 0.8, 0.95) * (count + 1) : -9;
   return {
     align,
     explode,
@@ -94,7 +98,7 @@ export function sequenceTargets(p: number, count: number): StackTargets {
   };
 }
 
-/** Same object, other sections: hero = chaos, everything after the sequence = in register. */
+/** Resting poses outside the scrubbed track: hero = chaos, "aligned" = in register. */
 export function restingTargets(kind: "hero" | "aligned", count: number): StackTargets {
   const a = kind === "hero" ? 0 : 1;
   return {

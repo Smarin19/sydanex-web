@@ -8,7 +8,6 @@ import { requestPulse } from "@/lib/nucleo-state";
 import { usePain } from "@/lib/stores";
 import { whatsappUrl } from "@/lib/whatsapp";
 import { cn } from "@/lib/cn";
-import { NucleoAnchor } from "@/components/ui/NucleoAnchor";
 import { RevealHeading } from "@/components/ui/RevealHeading";
 import { SectionIndex } from "@/components/ui/SectionIndex";
 import { NucleoDrawing } from "@/components/sections/nucleo/NucleoDrawing";
@@ -350,11 +349,10 @@ export function Contact() {
             </form>
           </div>
 
-          {/* The Núcleo returns here and pulses when the form is ready (03 §5.9 Contact). */}
+          {/* The Núcleo as an engineering drawing: the 3D object lives only in the hero sequence. */}
           <div aria-hidden className="relative hidden lg:col-span-4 lg:col-start-9 lg:block">
             <div className="sticky top-[calc(var(--header-h)+48px)] h-[min(72svh,620px)]">
-              <NucleoAnchor kind="contact" className="nucleo-live h-full w-full" />
-              <div className="nucleo-static">
+              <div>
                 <NucleoDrawing variant="stacked" className="w-full" />
               </div>
             </div>

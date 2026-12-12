@@ -23,9 +23,11 @@ import { buildNucleo, CYAN, EXPLODE_GAP, type Tier } from "./nucleo/model";
 
 /**
  * The single persistent canvas (satus-style): fixed behind the content, one object, one material
- * story. Sections expose DOM anchors (nucleo-state.ts); every frame the object damps toward the
- * active anchor's box and toward that section's state. Rendering is on demand: it stops when no
- * anchor is on screen, when the tab is hidden, and when motion is paused and everything has settled.
+ * story. Only the hero and the pinned sequence expose DOM anchors (nucleo-state.ts). The object is
+ * locked to the active anchor's box (it scrolls with the page, no trailing) and only glides during a
+ * handoff between anchors. Rendering is on demand and gated: scroll, pointer and wake events are
+ * ignored unless an anchor is near the viewport, so once the sequence has scrolled away the canvas
+ * is hidden and draws nothing. It also sleeps when the tab is hidden or motion is paused and settled.
  */
 
 const FOV = 20;
@@ -36,6 +38,19 @@ const PULSE_MS = 1300;
 /** World units the object needs inside its anchor box (Ø12 plates plus loose-part margin). */
 const FRAME_W = 15;
 const FRAME_H = 12;
+/** An anchor this close to the viewport (in viewport heights) keeps the render loop awake. */
+const WAKE_MARGIN = 0.25;
+
+/** Is any registered anchor on screen or about to be? Cheap: two rects at most. */
+function anchorNearViewport(): boolean {
+  const vh = window.innerHeight;
+  const m = vh * WAKE_MARGIN;
+  for (const a of nucleo.anchors) {
+    const r = a.el.getBoundingClientRect();
+    if (r.width >= 8 && r.height >= 8 && r.bottom > -m && r.top < vh + m) return true;
+  }
+  return false;
+}
 
 type Props = { tier: Tier; onReady: () => void; onFail: () => void };
 
@@ -78,6 +93,8 @@ function Director({ tier, onReady }: { tier: Tier; onReady: () => void }) {
   const st = useRef({
     active: null as Anchor | null,
     init: false,
+    /** 1 right after the object changes anchor, decays to 0: glide during handoff, locked after. */
+    handoff: 0,
     pos: new Vector3(),
     scale: 1,
     vis: 0,
@@ -122,23 +139,27 @@ function Director({ tier, onReady }: { tier: Tier; onReady: () => void }) {
 
   useEffect(() => () => model.dispose(), [model]);
 
-  // Wake the render loop on anything that can change the picture.
+  // Wake the render loop on anything that can change the picture, but only while an anchor is near
+  // the viewport: past the sequence, scrolling and pointer moves cost nothing.
   useEffect(() => {
-    const wake = () => invalidate();
+    const wake = () => {
+      if (anchorNearViewport()) invalidate();
+    };
+    const wakeAlways = () => invalidate();
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
     const move = (e: PointerEvent) => {
       if (!fine.matches || e.pointerType === "touch") return;
       nucleo.pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
       nucleo.pointer.y = (e.clientY / window.innerHeight) * 2 - 1;
       nucleo.pointer.active = true;
-      invalidate();
+      wake();
     };
     const leave = () => {
       nucleo.pointer.active = false;
-      invalidate();
+      wake();
     };
     window.addEventListener("scroll", wake, { passive: true });
-    window.addEventListener("resize", wake);
+    window.addEventListener("resize", wakeAlways);
     window.addEventListener("pointermove", move, { passive: true });
     document.documentElement.addEventListener("pointerleave", leave);
     document.addEventListener("visibilitychange", wake);
@@ -146,7 +167,7 @@ function Director({ tier, onReady }: { tier: Tier; onReady: () => void }) {
     const offPause = motionPausedStore.subscribe(wake);
     return () => {
       window.removeEventListener("scroll", wake);
-      window.removeEventListener("resize", wake);
+      window.removeEventListener("resize", wakeAlways);
       window.removeEventListener("pointermove", move);
       document.documentElement.removeEventListener("pointerleave", leave);
       document.removeEventListener("visibilitychange", wake);
@@ -206,12 +227,18 @@ function Director({ tier, onReady }: { tier: Tier; onReady: () => void }) {
         s.scale = ts;
         if (s.init) s.vis = 0;
         s.init = true;
+        s.handoff = 0;
       } else {
-        const smooth = best !== s.active ? 0.45 : 0.22;
+        // Same anchor: locked to the box, so the object scrolls with the page instead of trailing
+        // behind it. New anchor: glide (0.45 s), then lock again as the handoff decays.
+        if (best !== s.active) s.handoff = 1;
+        const smooth = 0.02 + 0.43 * s.handoff;
         s.pos.x = damp(s.pos.x, tx, smooth, dt);
         s.pos.y = damp(s.pos.y, ty, smooth, dt);
-        s.scale = damp(s.scale, ts, 0.3, dt);
+        s.scale = damp(s.scale, ts, 0.04 + 0.26 * s.handoff, dt);
       }
+      s.handoff = s.handoff > 0.01 ? damp(s.handoff, 0, 0.5, dt) : 0;
+      if (s.handoff > 0) unsettled = true;
       if (Math.abs(tx - s.pos.x) + Math.abs(ty - s.pos.y) > 0.002 || Math.abs(ts - s.scale) > 0.0005) unsettled = true;
       s.active = best;
     }
@@ -221,13 +248,13 @@ function Director({ tier, onReady }: { tier: Tier; onReady: () => void }) {
     // 2. Section state → targets.
     let T: StackTargets;
     if (kind === "sequence") {
-      s.seqP = damp(s.seqP, nucleo.sequence.progress, 0.16, dt);
+      s.seqP = damp(s.seqP, nucleo.sequence.progress, 0.08, dt);
       if (Math.abs(s.seqP - nucleo.sequence.progress) > 1e-4) unsettled = true;
       T = sequenceTargets(s.seqP, count);
     } else {
       T = restingTargets(kind === "hero" ? "hero" : "aligned", count);
     }
-    const smooth = kind === "sequence" ? 0.1 : 0.42;
+    const smooth = kind === "sequence" ? 0.08 : 0.42;
 
     // Pointer parallax: desktop only, only while the parts are loose, off when motion is paused.
     const loose = 1 - T.align.reduce((a, b) => a + b, 0) / count;
@@ -319,6 +346,7 @@ function Director({ tier, onReady }: { tier: Tier; onReady: () => void }) {
     if (Math.abs(s.vis - visT) > 0.003) unsettled = true;
     model.root.visible = s.vis > 0.004;
     gl.domElement.style.opacity = s.vis.toFixed(3);
+    gl.domElement.style.visibility = model.root.visible ? "visible" : "hidden";
 
     // 5. Exploded-view callouts (DOM): leader lines attached to projected rim points.
     updateCallouts(kind === "sequence" ? clamp01((s.explode - 0.55) / 0.35) : 0);

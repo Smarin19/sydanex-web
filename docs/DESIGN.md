@@ -51,23 +51,25 @@ from loose parts (chaos) into one aligned system as the visitor scrolls. The obj
 
 ### Placement: one persistent canvas
 
-`NucleoLayer` mounts one fixed canvas behind the content (z 1). Sections register DOM anchors
-(`NucleoAnchor`, `src/lib/nucleo-state.ts`). Every frame, the anchor with the largest visible area
-wins, with 0.12 hysteresis. The object damps toward that box, fitted to 15 × 12 world units. Opaque
-sections simply cover it. Path: hero (chaos) → sequence (pinned) → pains (one plate slips out of
-register per row) → picker (the plate for the chosen pain slides out like a drawer) → contact (reprise;
-one cyan pulse when the form becomes valid and on submit).
+`NucleoLayer` mounts one fixed canvas behind the content (z 1). Only the hero and the pinned
+sequence register DOM anchors (`NucleoAnchor`, `src/lib/nucleo-state.ts`). Every frame, the anchor
+with the largest visible area wins, with 0.12 hysteresis. The object is locked to that box (fitted to
+15 × 12 world units), so it scrolls with the page; it only glides (0.45 s) during the hero → sequence
+handoff. Path: hero (chaos) → sequence (pinned) → the stage scrolls away and the canvas fades out,
+hides and stops drawing. Later sections (pains picker, contact) use the SVG `NucleoDrawing` instead of
+the 3D object, so nothing follows the visitor down the page.
 
 ### Sequence choreography (`webgl/nucleo/choreography.ts`)
 
-The track is 420svh, pinned, and scroll-scrubbed (ScrollTrigger, Lenis ~0.8 s). There are three
+The track is 270svh (1.7 viewports pinned), scroll-scrubbed with no snapping (ScrollTrigger progress,
+Lenis lerp 0.11, scene damping 0.08 s). Every stretch of the track moves something. There are three
 stops, each with one honest number:
 
 | Progress | Stop | What happens | Beat |
 | --- | --- | --- | --- |
-| 0.00–0.34 | CHAOS → ORDER | Plates register bottom-first (start 0.03 + 0.028·j, width 0.1), magnetic snap curve, no overshoot; channel lights on register | "1 sistema" |
-| 0.34–0.80 | EXPLODED | Stack separates (1.35 units/gap), slow truck; leader lines + mono labels; module picker opens a plate | "6 módulos" (switch at 0.30) |
-| 0.80–1.00 | Reassembled | Plates close; one cyan pulse runs bottom → top (0.86–0.98), the S seam lights last | "4+ años" (switch at 0.64) |
+| 0.00–0.34 | CHAOS → ORDER | Plates register bottom-first (start 0.02 + 0.038·j, width 0.12), magnetic snap curve, no overshoot; channel lights on register | "1 sistema" |
+| 0.34–0.72 | EXPLODED | Stack separates (0.34–0.50, 1.35 units/gap), slow truck (0.50–0.72); leader lines + mono labels; module picker opens a plate | "6 módulos" (switch at 0.30) |
+| 0.72–1.00 | Reassembled | Plates close (0.72–0.84); one cyan pulse runs bottom → top (0.80–0.95), the S seam lights last | "4+ años" (switch at 0.68) |
 
 The chaos poses use a fixed seed (`mulberry32(1581)`): offsets of 3–20 mm and tilts of 3–25°.
 Pointer parallax applies on desktop only, and only while the parts are loose.

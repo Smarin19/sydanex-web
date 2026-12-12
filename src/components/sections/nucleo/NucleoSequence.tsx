@@ -18,12 +18,13 @@ function setCallout<K extends keyof CalloutEls>(i: number, key: K, el: CalloutEl
 }
 
 /** Progress where each beat takes over, and the window where the stack is exploded. */
-const BEAT_AT = [0, 0.3, 0.64];
-const EXPLODED = [0.47, 0.8];
+const BEAT_AT = [0, 0.3, 0.68];
+const EXPLODED = [0.5, 0.72];
 
 /**
  * The pinned Núcleo sequence (03 §5.9 Hero/Núcleo): ORDER → EXPLODED → reassembled, scrubbed by
- * scroll (interruptible, reversible). One giant honest number + one line per beat. The module picker
+ * scroll (interruptible, reversible, no snapping). The track pins for ~1.7 viewports, then the stage
+ * scrolls away with the object locked to it; the 3D object does not follow into later sections. One giant honest number + one line per beat. The module picker
  * opens a plate (it slides out like a drawer and its channel lights). Without WebGL or with reduced
  * motion the track unpins and the exploded drawing + all three beats show as a static spec sheet.
  */
@@ -41,7 +42,14 @@ export function NucleoSequence() {
     if (!track || !stage) return;
     nucleo.calloutStage = stage;
     const html = document.documentElement;
-    const sync = () => setLive(html.dataset.nucleo !== "static");
+    let wasLive: boolean | null = null;
+    const sync = () => {
+      const on = html.dataset.nucleo !== "static";
+      setLive(on);
+      // Static mode unpins the track (height: auto): every trigger below it has to re-measure.
+      if (wasLive !== null && wasLive !== on) ScrollTrigger.refresh();
+      wasLive = on;
+    };
     sync();
     const mo = new MutationObserver(sync);
     mo.observe(html, { attributes: true, attributeFilter: ["data-nucleo"] });
@@ -76,9 +84,9 @@ export function NucleoSequence() {
     const p = nucleo.sequence.progress;
     if (p >= EXPLODED[0] && p <= EXPLODED[1]) return;
     const top = track.getBoundingClientRect().top + window.scrollY;
-    const y = top + 0.58 * (track.offsetHeight - window.innerHeight);
+    const y = top + ((EXPLODED[0] + EXPLODED[1]) / 2) * (track.offsetHeight - window.innerHeight);
     const lenis = (window as unknown as { __lenis?: { scrollTo: (y: number, o?: object) => void } }).__lenis;
-    if (lenis) lenis.scrollTo(y, { duration: 1.2 });
+    if (lenis) lenis.scrollTo(y, { duration: 0.8 });
     else window.scrollTo({ top: y });
   };
 
