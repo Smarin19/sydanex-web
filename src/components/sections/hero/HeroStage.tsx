@@ -8,6 +8,7 @@ import { useMotionPaused } from "@/lib/stores";
 import { heroLayout } from "@/components/webgl/hero-layout";
 import { createHeroSignals } from "@/components/webgl/types";
 import { cn } from "@/lib/cn";
+import { dur, gsapEase, sec, stagger } from "@/lib/motion";
 
 // three.js only downloads on the client, only for this section.
 const HeroScene = dynamic(() => import("@/components/webgl/HeroScene"), { ssr: false });
@@ -145,8 +146,7 @@ export function HeroStage({ children, staticMark, fragments, caption, canvasLabe
             scale: 0.12,
             rotate: i % 2 ? 14 : -14,
             opacity: 0,
-            filter: "blur(6px)",
-            ease: "power2.in",
+            ease: "none",
             duration: 0.42,
           },
           0.02 + i * 0.06,
@@ -156,7 +156,7 @@ export function HeroStage({ children, staticMark, fragments, caption, canvasLabe
         tl.fromTo(
           captionRef.current,
           { opacity: 0, y: 10 },
-          { opacity: 1, y: 0, duration: 0.16, ease: "power2.out" },
+          { opacity: 1, y: 0, duration: 0.16, ease: "none" },
           0.7,
         );
       }
@@ -181,17 +181,24 @@ export function HeroStage({ children, staticMark, fragments, caption, canvasLabe
         mask: "lines",
         autoSplit: true,
         onSplit(self) {
-          return gsap.from(self.lines, { yPercent: 112, duration: 1.05, ease: "expo.out", stagger: 0.09 });
+          // Lead: the headline lines rise out of their masks while the S is still landing in the header.
+          return gsap.from(self.lines, {
+            yPercent: 112,
+            duration: sec(dur.reveal - 100),
+            ease: gsapEase.expo,
+            stagger: sec(stagger.strong),
+          });
         },
       });
       h1.setAttribute("data-revealed", "");
+      // Support: subtitle, CTAs, chips, hint follow with a shorter rise and a shrinking stagger.
       gsap.from(root.querySelectorAll("[data-hero-follow]"), {
         opacity: 0,
-        y: 14,
-        duration: 0.9,
-        ease: "expo.out",
-        stagger: 0.08,
-        delay: 0.28,
+        y: 10,
+        duration: sec(dur.reveal - 240),
+        ease: gsapEase.out,
+        stagger: { each: sec(stagger.base), ease: "power1.out" },
+        delay: sec(dur.morph - 260),
         clearProps: "opacity,transform",
       });
     });
@@ -215,7 +222,7 @@ export function HeroStage({ children, staticMark, fragments, caption, canvasLabe
             role="img"
             aria-label={canvasLabel}
             className={cn(
-              "absolute inset-0 transition-opacity duration-700 ease-out",
+              "absolute inset-0 transition-opacity duration-[var(--dur-reveal)] ease-out",
               ready ? "opacity-100" : "opacity-0",
             )}
           >

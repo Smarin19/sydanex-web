@@ -72,7 +72,7 @@ export function ChapterIndex() {
                 <span
                   aria-hidden
                   className={cn(
-                    "h-px w-6 origin-right transition-[transform,background-color] duration-300 ease-[var(--ease-out-strong)]",
+                    "h-px w-6 origin-right transition-[transform,background-color] duration-[var(--dur-panel)] ease-out",
                     on ? "scale-x-100 bg-accent" : i < current ? "scale-x-50 bg-n-9" : "scale-x-50 bg-n-7 group-hover:bg-n-9",
                   )}
                 />
@@ -120,7 +120,7 @@ export function ChapterStrip({ visible }: { visible: boolean }) {
             aria-hidden
             size={12}
             weight="bold"
-            className={cn("ml-auto text-subtle transition-transform duration-200", open && "rotate-180")}
+            className={cn("ml-auto text-subtle transition-transform duration-[var(--dur-micro)]", open && "rotate-180")}
           />
         </button>
         <ol id={`${id}-list`} hidden={!open} className="grid grid-cols-2 gap-x-4 pb-3 pt-1">
@@ -131,7 +131,7 @@ export function ChapterStrip({ visible }: { visible: boolean }) {
                 aria-current={i === current ? "step" : undefined}
                 onClick={(e) => onJump(e, c.id, () => setOpen(false))}
                 className={cn(
-                  "flex min-h-11 items-center gap-2 text-step--1 transition-transform duration-150 active:scale-[0.97]",
+                  "flex min-h-11 items-center gap-2 text-step--1 transition-transform duration-[var(--dur-press)] active:scale-[0.97]",
                   i === current ? "text-fg" : "text-muted",
                 )}
               >

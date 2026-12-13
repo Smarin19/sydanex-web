@@ -1,12 +1,15 @@
 "use client";
 
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import NumberFlow from "@number-flow/react";
 import { Check } from "@phosphor-icons/react";
 import { copy } from "@/content";
-import { testOrder } from "@/content/simulator";
+import { simEvents, simTotals, testOrder } from "@/content/simulator";
 import { BookingButton } from "@/components/booking/BookingButton";
 import { daySummary } from "@/components/booking/compose";
 import { useDemoModules, useJourney, usePain, useScenario } from "@/lib/stores";
 import { BusinessSwitch } from "./BusinessPicker";
+import { cn } from "@/lib/cn";
 
 /**
  * End of the thread: "Tu sistema está listo para la demo". A compact summary of what the visitor
@@ -23,6 +26,46 @@ export function PayoffCard() {
   const painShown = journey.painPicked || pain !== "all";
   const any = Boolean(business || painShown || mods.length > 0 || day || journey.tested);
   const ordered = testOrder.filter((m) => mods.includes(m));
+  const full = journey.day.length === simEvents.length;
+
+  // Simulator -> payoff hand-off: the day's numbers count up from zero the first time the card is in
+  // view after the day completed (the same NumberFlow counters as "Mira el cambio").
+  const rowRef = useRef<HTMLDivElement>(null);
+  const [landed, setLanded] = useState(false);
+  useEffect(() => {
+    const el = rowRef.current;
+    if (!full || landed || !el) return;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) {
+          setLanded(true);
+          io.disconnect();
+        }
+      },
+      { threshold: 0.6 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [full, landed]);
+  let dayNode: ReactNode = day;
+  if (full) {
+    const before = simTotals(journey.day, "before", scenarioId);
+    const after = simTotals(journey.day, "after", scenarioId);
+    const values: Record<string, number> = { "{saved}": before.lost - after.lost, "{hours}": before.hours - after.hours };
+    dayNode = p.dayFull.split(/({saved}|{hours})/).map((part, i) =>
+      part in values ? (
+        <NumberFlow
+          key={i}
+          value={landed ? values[part] : 0}
+          locales="es-CO"
+          format={{ maximumFractionDigits: 1 }}
+          className="tabular text-accent-text"
+        />
+      ) : (
+        <span key={i}>{part}</span>
+      ),
+    );
+  }
 
   return (
     <div
@@ -63,10 +106,16 @@ export function PayoffCard() {
             </div>
           )}
           {(day || journey.tested) && (
-            <div className="grid gap-1 sm:grid-cols-[9rem_1fr] sm:gap-3">
+            <div
+              ref={rowRef}
+              className={cn(
+                "-mx-2 grid gap-1 rounded-[var(--radius-control)] px-2 sm:grid-cols-[9rem_1fr] sm:gap-3",
+                landed && "payoff-new",
+              )}
+            >
               <dt className="text-subtle">{p.day}</dt>
               <dd className="grid gap-1 text-fg">
-                {day && <span>{day}</span>}
+                {day && <span>{dayNode}</span>}
                 {journey.tested && (
                   <span className="flex items-center gap-1.5 text-muted">
                     <Check aria-hidden size={14} weight="bold" className="shrink-0 text-accent" />

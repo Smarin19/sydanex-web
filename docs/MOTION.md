@@ -1,0 +1,99 @@
+# Motion system and choreography
+
+Phase 4 brief: every animation connects to the next. Clean, minimal, mobile-first.
+The single source of truth is `src/lib/motion.ts` (GSAP, Motion, WAAPI) plus the matching custom
+properties in `src/styles/globals.css` (`--ease-*`, `--dur-*`, `--stagger`). Hand-off helpers live in
+`src/lib/choreo.ts`.
+
+## 1. Audit (before phase 4, at 88092d4)
+
+| What | Where | Trigger | Duration | Easing | Library | Issue found |
+| --- | --- | --- | --- | --- | --- | --- |
+| Preloader S draw + fill | `Preloader.tsx`, CSS | load | 820ms + 380ms, 1.0 to 1.5s hold | in-out, out | CSS keyframes | Ended in a clip wipe. The S vanished; hard cut to the header logo |
+| Preloader exit | CSS | ready | 520/620ms | out / in-out | CSS transition | Fade and wipe ran on different curves |
+| Hero headline lines | `HeroStage.tsx` | intro done | 1.05s, stagger 90ms | GSAP `expo.out` | GSAP SplitText | Named GSAP ease, not the system curves |
+| Hero follow items | `HeroStage.tsx` | intro done | 0.9s, stagger 80ms | `expo.out` | GSAP | Uniform stagger; too slow for support items |
+| Chaos fragments pull-in | `HeroStage.tsx` | scroll scrub | timeline | `power2.in` + `filter: blur(6px)` | GSAP | Blur transition; ease-in inside a scrub |
+| Canvas fade-in | `HeroStage.tsx` | WebGL ready | 700ms | Tailwind `ease-out` (0,0,0.2,1) | CSS | Weak built-in curve |
+| Section headings | `RevealHeading.tsx` | `top 82%` | 0.95s | `expo.out` | GSAP | Not tied to the thread; never reversed |
+| Thread trail / pulse | `Thread.tsx` | scroll | scroll-linked | none | rAF on scroll | Pulse at 50% vh, no link to chapter entrances |
+| Chapter index label | CSS | chapter change | 200ms, 2.6s flash | out | CSS | OK |
+| Mobile strip | CSS | header solid | 260/200ms | out / `ease` | CSS | Mixed curves |
+| Chips (hero, pains) | CSS / Tailwind | press | 160 to 200ms, scale 0.96/0.98 | mixed | CSS | Two press scales, two durations |
+| Module beams draw | CSS | in view | 1100ms | in-out | CSS | Ad-hoc duration |
+| Test order rings | CSS | "Probar" | 1000ms, step 480ms | out | CSS | Header pill showed one static text |
+| Module panel | CSS | node tap | 220ms | out | CSS keyframes | Origin `top left` of the panel, not the node; no exit |
+| Booking dialog | CSS | button | 280ms | out | CSS keyframes | Grew from the centre; instant close |
+| Booking progress | Tailwind | step | 500ms | out | CSS `width` | Animated `width` (layout) |
+| Result rows / step swaps | Tailwind | mount | 300ms | Tailwind `ease-out` | `@starting-style` | Built-in curve; durations 300 vs 500 |
+| Simulator pile / pings / flow | CSS | events | 360ms, 900ms, 420ms | out / in-out | CSS | Ad-hoc durations |
+| Summary card | Tailwind | day done | 500ms | out | `@starting-style` | No hand-off to the payoff card |
+| Payoff card arrival | CSS | thread end | 500ms | `ease` | CSS | OK; numbers static |
+| Magnetic CTA | `Magnetic.tsx` | pointer | spring 240/18/0.5 | spring | Motion | Inline config |
+| Header background, FAQ, links | CSS / Tailwind | scroll / toggle / hover | 160 to 320ms | mixed | CSS | Mixed values |
+
+What was inconsistent: about 25 hand-typed durations (150, 160, 200, 220, 260, 280, 300, 320, 360,
+420, 500, 520, 620, 700, 820, 900, 950, 1050, 1100ms), three families of curves (Emil's, GSAP's
+`expo/power2`, Tailwind's built-ins), one blur transition, one `width` animation, and no causal links
+between scenes. Each scene started on its own trigger.
+
+## 2. Tokens
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `ease.out` / `--ease-out` | `cubic-bezier(0.23, 1, 0.32, 1)` | Every enter and exit. Also Tailwind's `ease-out` utility, which is overridden in `@theme` |
+| `ease.inOut` / `--ease-in-out` | `cubic-bezier(0.77, 0, 0.175, 1)` | On-screen travel: S flight, pulse flights, thread hint, progress bars |
+| `ease.drawer` / `--ease-drawer` | `cubic-bezier(0.32, 0.72, 0, 1)` | Sheets. Vaul uses this curve natively, so the phone sheet matches |
+| `ease.expo` / `--ease-expo` | `cubic-bezier(0.16, 1, 0.3, 1)` | Masked headline reveals only |
+| `dur.press` | 120ms | `:active` scale 0.97 |
+| `dur.hover` | 180ms | Colour and border changes (`ease`) |
+| `dur.micro` | 200ms | Toggles, labels, pill text swap |
+| `dur.panel` | 260ms | Panels, dialogs, mounted results (`.enter-up`) |
+| `dur.exit` | 170ms | Every close (about 65% of the enter) |
+| `dur.morph` | 420ms | Rings, flow segments, progress |
+| `dur.flight` | 640ms | S to header, pulse flights (scaled by distance, clamped 420 to 860ms) |
+| `dur.reveal` | 800ms | Chapter heading reveals |
+| `dur.settle` | 1200ms | Beam draw-on |
+| `stagger.base` / `--stagger` | 50ms | Lists, builder tags, preloader strokes |
+| `stagger.strong` | 90ms | Headline lines (first-run waves) |
+| `stagger.flow` | 110ms | Modules lighting along their flows after a pain pick |
+| `spring.magnetic` | stiffness 240, damping 18, mass 0.5 | Magnetic CTA (pointer-driven, interruptible) |
+| `PULSE_LINE` | 0.58 of the viewport | Where the thread's pulse rides; chapter entrances fire on the same line |
+
+GSAP receives the exact same curves through `gsapEase.*`, a cubic-bezier solver in `motion.ts`, so
+GSAP no longer uses look-alike `expo.out` or `power2` curves. Scrubbed tweens use `ease: "none"`.
+
+## 3. Choreography map (scene, hand-off, next scene)
+
+| # | Scene | Hand-off | Next scene | Tokens |
+| --- | --- | --- | --- | --- |
+| 1 | Preloader: the S draws (560ms, 50ms stagger) and fills | The same S is measured and flown into the header logo with one transform. The backdrop dissolves under it, and the header mark appears on the frame it lands (no double) | Header logo; wordmark slides in | flight 640ms in-out; backdrop 640ms in-out; strokes/line exit 170ms |
+| 2 | S takes off | 150ms later `signalIntroDone`: headline lines rise from their masks while the S is still travelling | Hero copy | expo 700ms, 90ms stagger |
+| 3 | Headline | Subtitle, CTAs, chips and hint follow (10px rise, 50ms stagger that shrinks) | Particles (already rendering behind the dissolving backdrop) | out 560ms |
+| 4 | Business chip picked | A pulse leaves the chip and arcs onto the thread's first dot. The dot rings, then a hint pulse runs down the thread to "Dónde duele" | Thread | flight; ring 700ms out; hint in-out by distance |
+| 5 | Thread pulse reaches a chapter dot (scroll) | The dot rings, and the chapter heading's masked reveal fires on the same viewport line (`PULSE_LINE`). Scrolling back above the dot reverses it | Chapter heading (Dónde duele, Tu sistema, El cambio, Quiénes somos, Agenda) | reveal 800ms expo; `toggleActions: play none none reverse` |
+| 6 | Pain chip picked | A pulse flies from the chip into "Tu sistema" (module count). The module tags arrive in a 50ms wave, and the related modules ring in flow order on the map (110ms steps) | Builder + map | flight; builder-tag 260ms out; node-hit 900ms |
+| 7 | Module node tapped | The panel grows out of that node (`transform-origin` measured at the node centre) and closes back into it, faster. A tap on another node mid-close wins | Panel | 260ms in, 170ms out |
+| 8 | "Probar mi sistema" | Rings run module by module, and the header pill follows step by step ("Probando · CRM" … "Prueba completa"). When the order finishes, a hint pulse continues down the thread to "Mira el cambio" | Header pill, thread, chapter 4 | 480ms per step; pill swap 200ms; hint |
+| 9 | Simulator day completes | The payoff card's "Tu día de ejemplo" numbers count up from zero (NumberFlow) the first time the card is in view, with one quiet highlight | Payoff card | NumberFlow; highlight 1.6s out |
+| 10 | "Agendar cita" tapped | Desktop: the dialog scales out of the tapped button (origin-aware) and closes back toward it (Esc animates too). Phone: vaul sheet on the drawer curve | Booking | 300ms in / 170ms out; vaul 500ms drawer |
+| 11 | Booking sent | The confirmation flies to the header pill once the sheet or dialog is gone (inline: right away). The pill rings and rests on "Cita lista" | Header pill | flight; ring 600ms |
+| 12 | Chapter index / mobile strip / progress | Same tokens: 200ms out labels, 260ms strip, scroll-timeline progress | n/a | micro, panel |
+
+## 4. Rules kept
+
+- Only `transform`, `opacity` and `clip-path` animate. The booking progress moved from `width` to
+  `scaleX`, and the blur on the hero fragments was removed.
+- Flights are WAAPI on one fixed element: compositor-only, at most two at once, and retargeted rather
+  than queued. Pill messages and the thread hint cancel their previous run.
+- Body text and prices never animate. Only headings, small UI and summary counters do.
+- Reduced motion: no preloader, no flights, rings or hints, and the thread is static. Headings stay
+  visible. Panels, dialogs and mounted UI crossfade in 150ms or less (the global rule makes the rest
+  instant). Everything stays usable.
+
+## 5. Leftovers
+
+- Projects uses the line reveal. The Founders heading is static, because the chapter "Quiénes somos" is entered at Projects. "El cambio" uses the block clip reveal (its text changes
+  with the business type, so it can't be split into lines).
+- The simulator's own internal motion (pile, pings, flow dots) keeps its sequencing. Only its tokens
+  changed.

@@ -4,24 +4,34 @@ import { useEffect, useRef, useState } from "react";
 import { LogoMark } from "@/components/brand/LogoMark";
 import { MARK_VIEWBOX, markPaths } from "@/components/brand/mark-geometry";
 import { onHeroReady, signalIntroDone } from "@/lib/intro";
+import { dur, ease } from "@/lib/motion";
 
-const MIN_MS = 1000;
-const MAX_MS = 1500;
+const MIN_MS = 750;
+const MAX_MS = 1150;
+/** The headline starts this long after the S takes off, so the two read as one gesture. */
+const HANDOFF_MS = 150;
 const SESSION_KEY = "sx-intro";
 
 /**
- * The S draws itself while the page gets ready (fonts + the hero's first frame), then wipes away
- * and hands off to the headline. At least 1s so it never flashes, at most 1.5s so it never blocks.
- * Skipped on repeat visits in the session and with reduced motion (decided before first paint by
- * the inline script in layout.tsx). The content underneath is always in the HTML.
+ * The S draws itself while the page gets ready (fonts + the hero's first frame), then travels into
+ * the header logo (shared element: the same mark, measured and flown with one transform) while the
+ * backdrop dissolves and the headline starts its masked reveal. At least 0.75s so it never flashes,
+ * at most 1.15s so it never blocks; the whole hand-off settles in about 1.8s. Skipped on repeat visits
+ * in the session and with reduced motion (decided before first paint by the inline script in
+ * layout.tsx). The content underneath is always in the HTML.
  */
 export function Preloader({ line }: { line: string }) {
   const [state, setState] = useState<"show" | "exit" | "gone">("show");
   const exited = useRef(false);
   const exitRef = useRef<() => void>(() => {});
+  const markRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const html = document.documentElement;
+    const land = () => {
+      html.dataset.intro = "done";
+      setState("gone");
+    };
     const exit = () => {
       if (exited.current) return;
       exited.current = true;
@@ -30,14 +40,31 @@ export function Preloader({ line }: { line: string }) {
       } catch {}
       setState("exit");
       html.style.removeProperty("overflow");
-      signalIntroDone();
-      window.setTimeout(() => setState("gone"), 700);
+      window.setTimeout(signalIntroDone, HANDOFF_MS);
+
+      const src = markRef.current;
+      const dst = document.querySelector<SVGElement>("[data-logo-anchor] svg");
+      const a = src?.getBoundingClientRect();
+      const b = dst?.getBoundingClientRect();
+      if (!src || !a || !b || b.height === 0 || a.height === 0) {
+        window.setTimeout(land, dur.morph);
+        return;
+      }
+      const flight = src.animate(
+        [
+          { transform: "translate3d(0, 0, 0) scale(1)" },
+          { transform: `translate3d(${b.left - a.left}px, ${b.top - a.top}px, 0) scale(${b.height / a.height})` },
+        ],
+        { duration: dur.flight, easing: ease.inOut, fill: "forwards" },
+      );
+      flight.finished.then(land, land);
     };
 
     exitRef.current = exit;
 
     if (html.dataset.preloader === "skip") {
       exited.current = true;
+      html.dataset.intro = "done";
       signalIntroDone();
       // eslint-disable-next-line react-hooks/set-state-in-effect -- the skip decision is made in <head>
       setState("gone");
@@ -75,8 +102,8 @@ export function Preloader({ line }: { line: string }) {
   return (
     <div className="preloader" data-state={state} aria-hidden="true" onClick={() => exitRef.current()}>
       <div className="flex flex-col items-center gap-7">
-        <div className="relative h-24 md:h-28">
-          <svg viewBox={MARK_VIEWBOX} className="h-full w-auto overflow-visible">
+        <div ref={markRef} className="preloader-mark relative h-24 md:h-28">
+          <svg viewBox={MARK_VIEWBOX} className="preloader-strokes h-full w-auto overflow-visible">
             {Object.values(markPaths).map((d) => (
               <path key={d} d={d} pathLength={1} className="preloader-stroke" />
             ))}

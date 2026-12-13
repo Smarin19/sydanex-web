@@ -36,7 +36,7 @@ export function StickyBookingBar() {
       aria-hidden={!show}
       inert={!show}
       className={cn(
-        "fixed inset-x-0 bottom-0 z-[var(--z-sticky)] border-t border-line bg-bg/92 px-[var(--gutter)] pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur-md transition-[translate,opacity] duration-300 ease-[var(--ease-out-strong)] md:hidden",
+        "fixed inset-x-0 bottom-0 z-[var(--z-sticky)] border-t border-line bg-bg/92 px-[var(--gutter)] pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur-md transition-[translate,opacity] duration-[var(--dur-panel)] ease-out md:hidden",
         show ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-full opacity-0",
       )}
     >

@@ -24,7 +24,7 @@ export function MotionToggle({ pauseLabel, playLabel, className }: Props) {
       aria-pressed={paused}
       onClick={() => setPaused(!paused)}
       className={cn(
-        "group inline-flex h-11 items-center md:h-9 gap-2 rounded-[var(--radius-control)] border border-line-strong bg-bg/70 px-3 text-step--2 text-muted transition-[color,border-color,transform] duration-200 active:scale-[0.97] hover:border-n-9 hover:text-fg",
+        "group inline-flex h-11 items-center md:h-9 gap-2 rounded-[var(--radius-control)] border border-line-strong bg-bg/70 px-3 text-step--2 text-muted transition-[color,border-color,transform] duration-[var(--dur-micro)] active:scale-[0.97] hover:border-n-9 hover:text-fg",
         className,
       )}
     >

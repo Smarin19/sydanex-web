@@ -37,7 +37,18 @@ export const bookingOpenStore = createStore<boolean>(false);
 /** Live status for the header pill: a short message while something flows through the system. */
 export const activityStore = createStore<string | null>(null);
 
-export const openBooking = () => bookingOpenStore.set(true);
+let bookingOrigin: DOMRect | null = null;
+/** Opens the booking sheet/dialog; `from` is the tapped button, so the dialog can grow out of it. */
+export const openBooking = (from?: Element) => {
+  bookingOrigin = from?.getBoundingClientRect() ?? null;
+  bookingOpenStore.set(true);
+};
+/** The rect of the button that opened booking (read once by the dialog). */
+export const takeBookingOrigin = () => {
+  const r = bookingOrigin;
+  bookingOrigin = null;
+  return r;
+};
 
 export const setDemoModules = (ids: readonly ModuleId[]) => demoModulesStore.set([...ids]);
 export const addDemoModules = (ids: readonly ModuleId[]) => {
@@ -47,9 +58,26 @@ export const addDemoModules = (ids: readonly ModuleId[]) => {
 };
 
 let activityTimer: ReturnType<typeof setTimeout> | undefined;
+let sequenceTimers: ReturnType<typeof setTimeout>[] = [];
+const clearSequence = () => {
+  sequenceTimers.forEach(clearTimeout);
+  sequenceTimers = [];
+};
+/**
+ * Plays timed pill messages in sync with an on-page animation, then rests. A new call (or a
+ * flashActivity) cancels the running one, so re-runs retarget instead of queueing.
+ */
+export function sequenceActivity(steps: readonly { at: number; text: string }[], endMs: number) {
+  clearTimeout(activityTimer);
+  clearSequence();
+  steps.forEach(({ at, text }) => sequenceTimers.push(setTimeout(() => activityStore.set(text), at)));
+  sequenceTimers.push(setTimeout(() => activityStore.set(null), endMs));
+}
+
 /** Shows `text` in the header pill for `ms`, then returns to the resting status. */
 export function flashActivity(text: string, ms: number) {
   clearTimeout(activityTimer);
+  clearSequence();
   activityStore.set(text);
   activityTimer = setTimeout(() => activityStore.set(null), ms);
 }
@@ -132,6 +160,8 @@ export type Journey = {
   tested: boolean;
   /** Moments of the simulated day the visitor watched. */
   day: readonly SimEventId[];
+  /** The booking was sent: the header pill rests on "Cita lista". */
+  booked?: boolean;
 };
 
 export const journeyStore = createStore<Journey>({ painPicked: false, tested: false, day: [] });
@@ -140,7 +170,12 @@ export function noteJourney(patch: Partial<Journey>) {
   const cur = journeyStore.get();
   const day = patch.day ? [...new Set([...cur.day, ...patch.day])] : cur.day;
   const next = { ...cur, ...patch, day };
-  if (next.painPicked !== cur.painPicked || next.tested !== cur.tested || day.length !== cur.day.length) {
+  if (
+    next.painPicked !== cur.painPicked ||
+    next.tested !== cur.tested ||
+    next.booked !== cur.booked ||
+    day.length !== cur.day.length
+  ) {
     journeyStore.set(next);
   }
 }

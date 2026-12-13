@@ -7,6 +7,7 @@ import { copy, fmt, site } from "@/content";
 import { painOrder } from "@/content/system";
 import type { PainId, TimeSlot } from "@/content/types";
 import { noteJourney, useDemoModules, useJourney, usePain, useScenario } from "@/lib/stores";
+import { handBackToPill, markHandBack } from "@/lib/choreo";
 import { whatsappUrl } from "@/lib/whatsapp";
 import { cn } from "@/lib/cn";
 import { bookingTarget, daySummary } from "./compose";
@@ -19,10 +20,10 @@ const times: TimeSlot[] = ["manana", "tarde"];
 const inputErrorKey: Record<string, Field> = { nombre: "name", whatsapp: "phone", autorizacion: "consent" };
 
 const fieldClass =
-  "mt-2 w-full rounded-[var(--radius-control)] border border-field bg-bg px-3.5 py-3 text-step-0 text-fg transition-[border-color,box-shadow] duration-150 placeholder:text-subtle hover:border-n-10 focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 aria-[invalid=true]:border-danger-line";
+  "mt-2 w-full rounded-[var(--radius-control)] border border-field bg-bg px-3.5 py-3 text-step-0 text-fg transition-[border-color,box-shadow] duration-[var(--dur-press)] placeholder:text-subtle hover:border-n-10 focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 aria-[invalid=true]:border-danger-line";
 
 const chipClass =
-  "inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] border px-4 py-2.5 text-left text-step--1 font-medium transition-[background-color,border-color,color,transform] duration-200 active:scale-[0.98]";
+  "inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] border px-4 py-2.5 text-left text-step--1 font-medium transition-[background-color,border-color,color,transform] duration-[var(--dur-micro)] active:scale-[0.98]";
 
 type Props = {
   /** Heading element. The sheet passes vaul's Drawer.Title so the dialog is labelled. */
@@ -72,7 +73,8 @@ export function BookingFlow({ TitleAs = "h2", titleId, onClose, inline = false }
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const data = new FormData(e.currentTarget);
+    const formEl = e.currentTarget;
+    const data = new FormData(formEl);
     const name = String(data.get("nombre") ?? "").trim();
     const phone = String(data.get("whatsapp") ?? "").trim();
     const company = String(data.get("empresa") ?? "").trim();
@@ -104,6 +106,11 @@ export function BookingFlow({ TitleAs = "h2", titleId, onClose, inline = false }
     window.open(target.url, "_blank", "noopener,noreferrer");
     setResult({ name: name.split(/\s+/)[0] ?? name, ...target });
     setStep("done");
+    noteJourney({ booked: true });
+    // Inline (Agenda section): the confirmation flies to the header pill now; in the sheet/dialog it
+    // flies when the surface closes (BookingModal), so it never travels behind a modal layer.
+    if (inline) handBackToPill(formEl);
+    else markHandBack();
     focusSoon(`#${CSS.escape(id("done"))}`);
   }
 
@@ -163,15 +170,15 @@ export function BookingFlow({ TitleAs = "h2", titleId, onClose, inline = false }
           </span>
           <span className="h-px flex-1 bg-line">
             <span
-              className="block h-px bg-accent transition-[width] duration-500 ease-[var(--ease-out-strong)]"
-              style={{ width: step === 1 ? "50%" : "100%" }}
+              className="block h-px origin-left bg-accent transition-transform duration-[var(--dur-morph)] ease-in-out"
+              style={{ transform: `scaleX(${step === 1 ? 0.5 : 1})` }}
             />
           </span>
         </div>
       )}
 
       {step === 1 && (
-        <div key="s1" className="transition-[opacity,translate] duration-300 ease-out starting:translate-y-1.5 starting:opacity-0">
+        <div key="s1" className="enter-up">
           <p className="sr-only" aria-live="polite">
             {fmt(b.step, { n: 1 })}
           </p>
@@ -228,7 +235,7 @@ export function BookingFlow({ TitleAs = "h2", titleId, onClose, inline = false }
             const key = inputErrorKey[(e.target as HTMLInputElement).name];
             if (key && errors[key]) setErrors((cur) => ({ ...cur, [key]: undefined }));
           }}
-          className="transition-[opacity,translate] duration-300 ease-out starting:translate-y-1.5 starting:opacity-0"
+          className="enter-up"
         >
           <p className="sr-only" aria-live="polite">
             {fmt(b.step, { n: 2 })}
@@ -360,7 +367,7 @@ export function BookingFlow({ TitleAs = "h2", titleId, onClose, inline = false }
       {step === "done" && result && (
         <div
           key="done"
-          className="mt-2 transition-[opacity,translate] duration-300 ease-out starting:translate-y-1.5 starting:opacity-0"
+          className="mt-2 enter-up"
         >
           <div className="grid size-12 place-items-center rounded-full border border-accent/60 bg-raised text-accent">
             <Check aria-hidden size={22} weight="bold" />

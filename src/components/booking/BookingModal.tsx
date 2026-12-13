@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Drawer } from "vaul";
 import { useMediaQuery } from "@/lib/use-media";
 import { BookingFlow } from "./BookingFlow";
+import { handBackToPill, takeHandBack } from "@/lib/choreo";
+import { dur, ease, prefersReducedMotion } from "@/lib/motion";
+import { takeBookingOrigin } from "@/lib/stores";
 
 type Props = { open: boolean; onOpenChange: (open: boolean) => void };
 
@@ -16,7 +19,14 @@ export default function BookingModal({ open, onOpenChange }: Props) {
   return desktop ? (
     <CenterDialog open={open} onOpenChange={onOpenChange} />
   ) : (
-    <Drawer.Root open={open} onOpenChange={onOpenChange}>
+    <Drawer.Root
+      open={open}
+      onOpenChange={onOpenChange}
+      onAnimationEnd={(isOpen) => {
+        // The sheet is down: the confirmation rises from where it was to the header pill.
+        if (!isOpen && takeHandBack()) handBackToPill({ x: window.innerWidth / 2, y: window.innerHeight - 80 });
+      }}
+    >
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 z-[var(--z-dialog)] bg-[rgb(5_8_18/0.72)]" />
         <Drawer.Content
@@ -37,12 +47,59 @@ export default function BookingModal({ open, onOpenChange }: Props) {
 function CenterDialog({ open, onOpenChange }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  // Content stays mounted while the dialog animates out.
+  const [rendered, setRendered] = useState(open);
+  if (open && !rendered) setRendered(true);
+  const anim = useRef<Animation | null>(null);
 
+  // Opens out of the tapped "Agendar cita" (origin-aware scale) and closes back into it, faster.
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (open && !d.open) d.showModal();
-    if (!open && d.open) d.close();
+    const reduce = prefersReducedMotion();
+    if (open && !d.open) {
+      anim.current?.cancel();
+      d.removeAttribute("data-closing");
+      d.showModal();
+      const o = takeBookingOrigin();
+      const r = d.getBoundingClientRect();
+      const ox = o ? o.left + o.width / 2 - r.left : r.width / 2;
+      const oy = o ? o.top + o.height / 2 - r.top : r.height / 2;
+      d.style.setProperty("--dialog-origin", `${ox.toFixed(0)}px ${oy.toFixed(0)}px`);
+      anim.current = d.animate(
+        reduce
+          ? [{ opacity: 0 }, { opacity: 1 }]
+          : [
+              { opacity: 0, transform: "scale(0.9)" },
+              { opacity: 1, transform: "scale(1)" },
+            ],
+        { duration: reduce ? 150 : dur.panel + 40, easing: ease.out },
+      );
+    }
+    if (!open && d.open) {
+      d.setAttribute("data-closing", "");
+      const out = d.animate(
+        reduce
+          ? [{ opacity: 1 }, { opacity: 0 }]
+          : [
+              { opacity: 1, transform: "scale(1)" },
+              { opacity: 0, transform: "scale(0.94)" },
+            ],
+        { duration: reduce ? 120 : dur.exit, easing: ease.out, fill: "forwards" },
+      );
+      anim.current = out;
+      out.finished.then(
+        () => {
+          const r = d.getBoundingClientRect();
+          d.close();
+          d.removeAttribute("data-closing");
+          out.cancel();
+          setRendered(false);
+          if (takeHandBack()) handBackToPill({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+        },
+        () => {},
+      );
+    }
   }, [open]);
 
   return (
@@ -51,11 +108,16 @@ function CenterDialog({ open, onOpenChange }: Props) {
       aria-labelledby={titleId}
       data-lenis-prevent
       onClose={() => onOpenChange(false)}
+      // Esc: animate out instead of the native instant close.
+      onCancel={(e) => {
+        e.preventDefault();
+        onOpenChange(false);
+      }}
       // A click on the dialog box itself (not its content) is a click on the backdrop.
       onClick={(e) => e.target === e.currentTarget && onOpenChange(false)}
       className="booking-dialog m-auto max-h-[min(90svh,52rem)] w-[min(36rem,calc(100vw-2rem))] overflow-y-auto rounded-[14px] border border-line-strong bg-surface p-0 text-text"
     >
-      {open && (
+      {rendered && (
         <div className="p-8">
           <BookingFlow titleId={titleId} onClose={() => onOpenChange(false)} />
         </div>

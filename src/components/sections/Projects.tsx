@@ -1,4 +1,5 @@
 import { copy } from "@/content";
+import { RevealHeading } from "@/components/ui/RevealHeading";
 import { visibleProjects } from "@/content/projects";
 import { withBase } from "@/lib/base-path";
 
@@ -15,9 +16,9 @@ export function Projects() {
     <section id="proyectos" aria-labelledby="proyectos-title" className="section border-t border-line">
       <div className="container-page">
         <div className="max-w-[46rem]">
-          <h2 id="proyectos-title" className="display-wide text-step-4 font-[680] tracking-[-0.02em]">
+          <RevealHeading id="proyectos-title" className="display-wide text-step-4 font-[680] tracking-[-0.02em]">
             {p.title}
-          </h2>
+          </RevealHeading>
           <p className="mt-5 max-w-[38rem] text-step-1 text-muted">{p.intro}</p>
         </div>
 

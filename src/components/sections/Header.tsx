@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { List, WhatsappLogo, X } from "@phosphor-icons/react";
 import { copy, fmt } from "@/content";
-import { useActivity, useChapter, useDemoModules } from "@/lib/stores";
+import { useActivity, useChapter, useDemoModules, useJourney } from "@/lib/stores";
 import { ChapterStrip } from "@/components/journey/ChapterNav";
 import { Logo } from "@/components/brand/Logo";
 import { BookingButton } from "@/components/booking/BookingButton";
@@ -64,14 +64,14 @@ export function Header({ home = true }: Props) {
       </a>
       <header
         className={cn(
-          "fixed inset-x-0 top-0 z-[var(--z-header)] border-b transition-[background-color,border-color] duration-300",
+          "fixed inset-x-0 top-0 z-[var(--z-header)] border-b transition-[background-color,border-color] duration-[var(--dur-panel)] ease-out",
           solid || open ? "border-line bg-bg" : "border-transparent bg-transparent",
         )}
       >
         <div className="container-page flex h-[var(--header-h)] items-center justify-between gap-6">
           <div className="flex min-w-0 items-center gap-3">
             {home ? (
-              <a href="#inicio" aria-label={copy.a11y.home} className="relative -m-1 rounded-[var(--radius-control)] p-1">
+              <a href="#inicio" data-logo-anchor aria-label={copy.a11y.home} className="relative -m-1 rounded-[var(--radius-control)] p-1">
                 <Logo />
                 <StatusDot />
               </a>
@@ -101,7 +101,7 @@ export function Header({ home = true }: Props) {
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`${copy.nav.whatsapp} ${copy.a11y.newTab}`}
-              className="hidden h-11 w-11 place-items-center rounded-[var(--radius-control)] text-muted transition-colors duration-200 hover:bg-raised hover:text-fg xs:grid"
+              className="hidden h-11 w-11 place-items-center rounded-[var(--radius-control)] text-muted transition-colors duration-[var(--dur-micro)] hover:bg-raised hover:text-fg xs:grid"
             >
               <WhatsappLogo size={22} weight="regular" aria-hidden />
             </a>
@@ -109,7 +109,7 @@ export function Header({ home = true }: Props) {
             <button
               ref={toggle}
               type="button"
-              className="grid h-11 w-11 place-items-center rounded-[var(--radius-control)] text-fg transition-transform duration-150 active:scale-[0.96] lg:hidden"
+              className="grid h-11 w-11 place-items-center rounded-[var(--radius-control)] text-fg transition-transform duration-[var(--dur-press)] active:scale-[0.96] lg:hidden"
               aria-expanded={open}
               aria-controls="menu-movil"
               aria-label={open ? copy.a11y.closeMenu : copy.a11y.openMenu}
@@ -155,10 +155,12 @@ function useStatus() {
   const activity = useActivity();
   const [mods] = useDemoModules();
   const chapter = useChapter();
+  const { booked } = useJourney();
   const last = copy.journey.chapters.length - 1;
   const count = mods.length === 1 ? copy.status.oneModule : fmt(copy.status.modules, { n: mods.length });
-  const resting =
-    chapter >= last
+  const resting = booked
+    ? copy.status.booked
+    : chapter >= last
       ? copy.journey.arrived
       : chapter >= 1
         ? fmt(copy.journey.following, { n: chapter + 1 })
@@ -166,7 +168,7 @@ function useStatus() {
           ? `${copy.status.ready} · ${count}`
           : copy.status.ready;
   const text = activity ?? resting;
-  return { text, busy: activity !== null, built: mods.length > 0 };
+  return { text, busy: activity !== null, built: mods.length > 0 || Boolean(booked) };
 }
 
 /** Concept B's live pill next to the logo: subtle, polite live region, never steals focus. */
@@ -175,17 +177,21 @@ function StatusPill() {
   return (
     <span
       role="status"
+      data-status-pill
       aria-label={copy.status.label}
       className="sr-only md:not-sr-only md:inline-flex md:items-center md:gap-2 md:whitespace-nowrap md:rounded-full md:border md:border-line md:px-2.5 md:py-1 md:text-[0.75rem] md:font-medium md:text-muted lg:hidden xl:inline-flex"
     >
       <span
         aria-hidden
         className={cn(
-          "size-1.5 shrink-0 rounded-full transition-colors duration-300",
+          "size-1.5 shrink-0 rounded-full transition-colors duration-[var(--dur-micro)]",
           busy ? "bg-accent motion-safe:animate-pulse" : built ? "bg-touch" : "bg-n-9",
         )}
       />
-      <span className="tabular">{text}</span>
+      {/* Each new status slides in from below (same tokens as every UI swap). */}
+      <span key={text} className="pill-text tabular">
+        {text}
+      </span>
     </span>
   );
 }

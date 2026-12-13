@@ -20,9 +20,9 @@ export function BookingButton({ className, children, icon = true, onClick }: Pro
     <button
       type="button"
       aria-haspopup="dialog"
-      onClick={() => {
+      onClick={(e) => {
         onClick?.();
-        openBooking();
+        openBooking(e.currentTarget);
       }}
       className={cn("btn btn-primary", className)}
     >

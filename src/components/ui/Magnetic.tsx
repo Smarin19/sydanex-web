@@ -3,6 +3,7 @@
 import { useRef, type ReactNode } from "react";
 import { motion, useMotionValue, useSpring } from "motion/react";
 import { useFinePointer, useReducedMotion } from "@/lib/use-media";
+import { spring } from "@/lib/motion";
 
 type Props = { children: ReactNode };
 
@@ -14,8 +15,8 @@ export function Magnetic({ children }: Props) {
   const wrap = useRef<HTMLSpanElement>(null);
   const x = useMotionValue(0);
   const y = useMotionValue(0);
-  const sx = useSpring(x, { stiffness: 240, damping: 18, mass: 0.5 });
-  const sy = useSpring(y, { stiffness: 240, damping: 18, mass: 0.5 });
+  const sx = useSpring(x, spring.magnetic);
+  const sy = useSpring(y, spring.magnetic);
   const fine = useFinePointer();
   const reduce = useReducedMotion();
   const enabled = fine && !reduce;

@@ -213,7 +213,7 @@ export function DaySimulator() {
                   onClick={() => fireFromButton(id)}
                   aria-pressed={on}
                   className={cn(
-                    "relative flex h-full min-h-[4.25rem] w-full items-start gap-2.5 rounded-[var(--radius-control)] border px-3 py-2.5 text-left transition-[border-color,background-color,transform] duration-200 active:scale-[0.98]",
+                    "relative flex h-full min-h-[4.25rem] w-full items-start gap-2.5 rounded-[var(--radius-control)] border px-3 py-2.5 text-left transition-[border-color,background-color,transform] duration-[var(--dur-micro)] active:scale-[0.98]",
                     on ? "border-touch/70 bg-touch/[0.07]" : "border-line-strong bg-raised hover:border-n-9",
                   )}
                 >
@@ -244,7 +244,7 @@ export function DaySimulator() {
               aria-pressed={view === w}
               onClick={() => show(w)}
               className={cn(
-                "relative min-h-11 rounded-[var(--radius-control)] px-2 text-step--1 font-semibold transition-colors duration-200",
+                "relative min-h-11 rounded-[var(--radius-control)] px-2 text-step--1 font-semibold transition-colors duration-[var(--dur-micro)]",
                 view === w ? (w === "after" ? "bg-accent/15 text-fg" : "bg-raised text-fg") : "text-muted",
               )}
             >
@@ -480,7 +480,7 @@ function AfterPipeline({ fired, last }: { fired: readonly SimEventId[]; last: Si
               )}
               <span
                 className={cn(
-                  "relative grid size-10 place-items-center rounded-full border bg-raised transition-[border-color,color] duration-300",
+                  "relative grid size-10 place-items-center rounded-full border bg-raised transition-[border-color,color] duration-[var(--dur-panel)]",
                   ev ? "border-accent/70 text-accent" : "border-line-strong text-subtle",
                 )}
                 style={{ transitionDelay: now ? delay : "0ms" }}
@@ -494,7 +494,7 @@ function AfterPipeline({ fired, last }: { fired: readonly SimEventId[]; last: Si
                   <p
                     key={ev}
                     className={cn(
-                      "mt-1 flex w-fit items-start gap-2 rounded-[var(--radius-control)] border px-2.5 py-1.5 text-step--2 transition-[opacity,translate,border-color] duration-300 ease-[var(--ease-out-strong)] starting:translate-y-1 starting:opacity-0",
+                      "mt-1 flex w-fit items-start gap-2 rounded-[var(--radius-control)] border px-2.5 py-1.5 text-step--2 transition-[opacity,translate,border-color] duration-[var(--dur-panel)] ease-out starting:translate-y-1 starting:opacity-0",
                       now ? "border-accent/40 bg-accent/[0.07] text-text" : "border-line text-muted",
                     )}
                     style={{ transitionDelay: now ? `${order * STEP_MS + 160}ms` : "0ms" }}
@@ -519,7 +519,7 @@ function Summary({ before, after }: { before: SimTotals; after: SimTotals }) {
   const saved = before.lost - after.lost;
   const hours = before.hours - after.hours;
   return (
-    <div className="grid gap-6 rounded-[var(--radius-panel)] border border-accent/40 bg-raised p-5 transition-[opacity,translate] duration-500 ease-[var(--ease-out-strong)] starting:translate-y-2 starting:opacity-0 sm:p-7 lg:grid-cols-[1fr_auto] lg:items-end">
+    <div className="grid gap-6 rounded-[var(--radius-panel)] border border-accent/40 bg-raised p-5 enter-up enter-slow sm:p-7 lg:grid-cols-[1fr_auto] lg:items-end">
       <div>
         <h3 className="max-w-[46rem] font-display text-step-2 font-semibold leading-tight text-fg">
           {s.title}: <span className="tabular text-accent-text">{saved}</span> {s.saved},{" "}

@@ -96,10 +96,16 @@
   --text-step-hero: clamp(2.25rem, 1.5rem + 2.9vw, 4.25rem);
   --text-step-hero--line-height: 1.02;
 
-  /* Motion. Emil Kowalski's curves: strong ease-out for UI, ease-in-out for on-screen movement. */
-  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out-strong: cubic-bezier(0.77, 0, 0.175, 1);
+  /* Motion: the one system (mirrors src/lib/motion.ts; see docs/MOTION.md). Emil Kowalski's curves.
+   * Overriding Tailwind's --ease-out / --ease-in-out makes every `ease-out` utility use them too. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-strong: var(--ease-out);
+  --ease-in-out-strong: var(--ease-in-out);
+  --default-transition-duration: 200ms;
+  --default-transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
 
   /* One radius system: controls 6px, containers 10px. Nothing is pill-shaped. */
   --radius-control: 6px;
@@ -118,6 +124,17 @@
   --z-dialog: 55;
   --z-preloader: 60;
   --z-skip: 70;
+  /* Durations (ms). UI interactions <= 300ms; entrances 600-900ms. */
+  --dur-press: 120ms;
+  --dur-hover: 180ms;
+  --dur-micro: 200ms;
+  --dur-panel: 260ms;
+  --dur-exit: 170ms;
+  --dur-morph: 420ms;
+  --dur-flight: 640ms;
+  --dur-reveal: 800ms;
+  --dur-settle: 1200ms;
+  --stagger: 50ms;
   --header-h: 4rem;
   --section-y: clamp(5rem, 3rem + 7vw, 10rem);
   --gutter: clamp(1.25rem, 0.6rem + 3vw, 3rem);
@@ -221,10 +238,10 @@
     white-space: nowrap;
     text-decoration: none;
     transition:
-      transform 160ms var(--ease-out-strong),
-      background-color 200ms ease,
-      border-color 200ms ease,
-      color 200ms ease;
+      transform var(--dur-press) var(--ease-out),
+      background-color var(--dur-hover) ease,
+      border-color var(--dur-hover) ease,
+      color var(--dur-hover) ease;
     -webkit-tap-highlight-color: transparent;
   }
   .btn:active {
@@ -255,7 +272,7 @@
   .link-quiet {
     color: var(--color-muted);
     text-decoration: none;
-    transition: color 160ms ease;
+    transition: color var(--dur-hover) ease;
   }
   @media (hover: hover) and (pointer: fine) {
     .link-quiet:hover {
@@ -287,22 +304,72 @@
   z-index: var(--z-preloader);
   display: grid;
   place-items: center;
-  background: var(--color-bg);
   animation: preloader-failsafe 0.3s ease 2.6s forwards;
-  transition:
-    opacity 520ms var(--ease-out-strong),
-    clip-path 620ms var(--ease-in-out-strong),
-    visibility 0s linear 620ms;
-  clip-path: inset(0 0 0 0);
+}
+/* The backdrop is its own layer so it can dissolve while the S flies into the header. */
+.preloader::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--color-bg);
+  /* in-out: the page appears under the S as it travels, not before it leaves the centre. */
+  transition: opacity var(--dur-flight) var(--ease-in-out);
+}
+.preloader > * {
+  position: relative;
+}
+.preloader-mark {
+  transform-origin: 0 0;
+  will-change: transform;
 }
 html:not([data-js]) .preloader,
 html[data-preloader="skip"] .preloader {
   display: none;
 }
 .preloader[data-state="exit"] {
+  pointer-events: none;
+}
+.preloader[data-state="exit"]::before {
   opacity: 0;
-  clip-path: inset(0 0 100% 0);
-  visibility: hidden;
+}
+/* While flying, only the filled S travels: the drawing strokes and the line step aside quickly. */
+.preloader-strokes {
+  transition: opacity var(--dur-exit) var(--ease-out);
+}
+.preloader[data-state="exit"] .preloader-strokes {
+  opacity: 0;
+}
+.preloader[data-state="exit"] .preloader-line {
+  animation: preloader-line-out var(--dur-exit) var(--ease-out) forwards;
+}
+@keyframes preloader-line-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* Header logo: hidden while the preloader S is on its way, revealed the frame it lands (no double). */
+html[data-js]:not([data-preloader="skip"]):not([data-intro="done"]) [data-logo-anchor] svg {
+  opacity: 0;
+  animation: reveal-failsafe-opacity 0s linear 3s forwards;
+}
+[data-logo-anchor] svg + svg {
+  transition:
+    opacity var(--dur-panel) var(--ease-out),
+    transform var(--dur-panel) var(--ease-out);
+}
+html[data-js]:not([data-preloader="skip"]):not([data-intro="done"]) [data-logo-anchor] svg + svg {
+  transform: translateX(-6px);
+}
+@keyframes reveal-failsafe-opacity {
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 .preloader-stroke {
   fill: none;
@@ -310,24 +377,24 @@ html[data-preloader="skip"] .preloader {
   stroke-width: 0.9;
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  animation: preloader-draw 820ms var(--ease-in-out-strong) forwards;
+  animation: preloader-draw 560ms var(--ease-in-out) forwards;
 }
 .preloader-stroke:nth-child(2) {
-  animation-delay: 90ms;
+  animation-delay: var(--stagger);
 }
 .preloader-stroke:nth-child(3) {
-  animation-delay: 180ms;
+  animation-delay: calc(var(--stagger) * 2);
 }
 .preloader-stroke:nth-child(4) {
-  animation-delay: 270ms;
+  animation-delay: calc(var(--stagger) * 3);
 }
 .preloader-fill {
   opacity: 0;
-  animation: preloader-fill 380ms var(--ease-out-strong) 760ms forwards;
+  animation: preloader-fill var(--dur-panel) var(--ease-out) 480ms forwards;
 }
 .preloader-line {
   opacity: 0;
-  animation: preloader-fill 400ms var(--ease-out-strong) 200ms forwards;
+  animation: preloader-fill var(--dur-panel) var(--ease-out) 160ms forwards;
 }
 @keyframes preloader-draw {
   to {
@@ -422,7 +489,9 @@ html:not([data-js]) .hero-fragments,
   fill: none;
   stroke: var(--color-n-7);
   stroke-width: 1.25;
-  transition: stroke 300ms ease, opacity 300ms ease;
+  transition:
+    stroke var(--dur-panel) ease,
+    opacity var(--dur-panel) ease;
 }
 .beam-base[data-active="true"] {
   stroke: color-mix(in oklab, var(--color-accent) 55%, var(--color-n-7));
@@ -430,7 +499,7 @@ html:not([data-js]) .hero-fragments,
 .beam-draw {
   stroke-dasharray: 100;
   stroke-dashoffset: 100;
-  transition: stroke-dashoffset 1100ms var(--ease-in-out-strong);
+  transition: stroke-dashoffset var(--dur-settle) var(--ease-in-out);
 }
 [data-visible="true"] .beam-draw {
   stroke-dashoffset: 0;
@@ -443,7 +512,7 @@ html:not([data-js]) .hero-fragments,
   stroke-dasharray: 7 93;
   stroke-dashoffset: 100;
   opacity: 0;
-  transition: opacity 300ms ease;
+  transition: opacity var(--dur-panel) ease;
   animation: beam-flow var(--beam-dur, 2.6s) linear infinite;
   animation-delay: var(--beam-delay, 0s);
 }
@@ -474,8 +543,8 @@ html:not([data-js]) .hero-fragments,
   block-size: 0;
   overflow: clip;
   transition:
-    block-size 320ms var(--ease-out-strong),
-    content-visibility 320ms allow-discrete;
+    block-size var(--dur-panel) var(--ease-out),
+    content-visibility var(--dur-panel) allow-discrete;
 }
 .faq-item[open]::details-content {
   block-size: auto;
@@ -487,7 +556,7 @@ html:not([data-js]) .hero-fragments,
   list-style: none;
 }
 .faq-icon {
-  transition: transform 220ms var(--ease-out-strong);
+  transition: transform var(--dur-micro) var(--ease-out);
 }
 .faq-item[open] .faq-icon {
   transform: rotate(45deg);
@@ -532,14 +601,15 @@ html:not([data-js]) .hero-fragments,
   background: rgb(5 8 18 / 0.72);
   backdrop-filter: blur(4px);
 }
-.booking-dialog[open] {
-  animation: booking-in 280ms var(--ease-out-strong);
+/* Open/close are driven from BookingModal (WAAPI, origin at the tapped button); this is the no-JS-motion fallback. */
+.booking-dialog {
+  transform-origin: var(--dialog-origin, 50% 50%);
 }
-@keyframes booking-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.98);
-  }
+.booking-dialog::backdrop {
+  transition: opacity var(--dur-panel) var(--ease-out);
+}
+.booking-dialog[data-closing]::backdrop {
+  opacity: 0;
 }
 html:has(.booking-dialog[open]) {
   overflow: hidden;
@@ -547,13 +617,13 @@ html:has(.booking-dialog[open]) {
 
 /* Module panel in "Sistema vivo". */
 .node-panel {
-  animation: node-panel-in 220ms var(--ease-out-strong);
-  transform-origin: var(--panel-origin, top center);
+  animation: node-panel-in var(--dur-panel) var(--ease-out);
+  transform-origin: var(--panel-origin, top left);
 }
 @keyframes node-panel-in {
   from {
     opacity: 0;
-    transform: scale(0.96);
+    transform: scale(0.94);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -584,7 +654,7 @@ html:has(.booking-dialog[open]) {
   background: color-mix(in oklab, var(--color-accent) 55%, var(--color-n-7));
   transform: scaleY(0);
   transform-origin: top;
-  transition: transform 420ms var(--ease-in-out-strong);
+  transition: transform var(--dur-morph) var(--ease-in-out);
 }
 .flow-seg[data-lit="true"]::before {
   transform: scaleY(1);
@@ -616,7 +686,7 @@ html:has(.booking-dialog[open]) {
   border-radius: 9999px;
   border: 1.5px solid var(--color-accent);
   opacity: 0;
-  animation: flow-ping 900ms var(--ease-out-strong) both;
+  animation: flow-ping 900ms var(--ease-out) both;
   animation-delay: var(--ping-delay, 0ms);
 }
 @keyframes flow-ping {
@@ -633,9 +703,9 @@ html:has(.booking-dialog[open]) {
 .sim-piece {
   rotate: var(--tilt, 0deg);
   transition:
-    opacity 360ms var(--ease-out-strong),
-    translate 360ms var(--ease-out-strong),
-    rotate 360ms var(--ease-out-strong);
+    opacity var(--dur-panel) var(--ease-out),
+    translate var(--dur-panel) var(--ease-out),
+    rotate var(--dur-panel) var(--ease-out);
   transition-delay: var(--piece-delay, 0ms);
   @starting-style {
     opacity: 0;
@@ -685,7 +755,7 @@ html:has(.booking-dialog[open]) {
   border-radius: var(--radius-panel);
   border: 1.5px solid var(--color-accent);
   opacity: 0;
-  animation: node-hit 1000ms var(--ease-out-strong) both;
+  animation: node-hit 900ms var(--ease-out) both;
   animation-delay: var(--hit-delay, 0ms);
   pointer-events: none;
 }
@@ -745,8 +815,8 @@ html:has(.booking-dialog[open]) {
   stroke: var(--color-n-8);
   stroke-width: 1;
   transition:
-    fill 300ms ease,
-    stroke 300ms ease;
+    fill var(--dur-panel) ease,
+    stroke var(--dur-panel) ease;
 }
 .thread-dot[data-state="past"] {
   stroke: var(--color-n-9);
@@ -769,7 +839,9 @@ html:has(.booking-dialog[open]) {
 
 /* Payoff card: lights up when the order arrives at the end of the thread. */
 [data-thread-end] {
-  transition: border-color 500ms ease, box-shadow 500ms ease;
+  transition:
+    border-color var(--dur-morph) ease,
+    box-shadow var(--dur-morph) ease;
 }
 [data-thread-end][data-arrived] {
   border-color: color-mix(in oklab, var(--color-accent) 45%, transparent);
@@ -793,13 +865,13 @@ html:has(.booking-dialog[open]) {
 .chip {
   scroll-snap-align: start;
   transition:
-    background-color 200ms ease,
-    border-color 200ms ease,
-    color 200ms ease,
-    transform 160ms var(--ease-out-strong);
+    background-color var(--dur-hover) ease,
+    border-color var(--dur-hover) ease,
+    color var(--dur-hover) ease,
+    transform var(--dur-press) var(--ease-out);
 }
 .chip:active {
-  transform: scale(0.96);
+  transform: scale(0.97);
 }
 
 /* Mobile chapter strip: hairline progress driven by the scroll timeline where supported. */
@@ -823,8 +895,8 @@ html:has(.booking-dialog[open]) {
 }
 .journey-strip {
   transition:
-    transform 260ms var(--ease-out-strong),
-    opacity 200ms ease;
+    transform var(--dur-panel) var(--ease-out),
+    opacity var(--dur-micro) var(--ease-out);
 }
 .journey-strip[data-hidden] {
   transform: translateY(-100%);
@@ -837,11 +909,11 @@ html:has(.booking-dialog[open]) {
   opacity: 0;
   transform: translateX(4px);
   transition:
-    opacity 200ms ease,
-    transform 200ms var(--ease-out-strong);
+    opacity var(--dur-micro) var(--ease-out),
+    transform var(--dur-micro) var(--ease-out);
 }
 .chapter-index .chapter-flash {
-  animation: chapter-flash 2600ms var(--ease-out-strong) both;
+  animation: chapter-flash 2600ms var(--ease-out) both;
 }
 .chapter-index:hover .chapter-label,
 .chapter-index:focus-within .chapter-label {
@@ -869,5 +941,105 @@ html:has(.booking-dialog[open]) {
   .chapter-index .chapter-label {
     transition: opacity 200ms ease;
     transform: none;
+  }
+}
+
+/* ── Choreography (phase 4): hand-offs between scenes. Tokens only; see docs/MOTION.md. ─────── */
+
+/* "El pedido" in flight between two scenes (lib/choreo.ts). Fixed, compositor-only. */
+.sx-pulse {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: var(--z-menu);
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 9999px;
+  background: var(--color-accent);
+  box-shadow:
+    0 0 0 4px color-mix(in oklab, var(--color-accent) 18%, transparent),
+    0 0 14px 2px color-mix(in oklab, var(--color-accent) 45%, transparent);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* A chapter dot lighting when the pulse arrives (one ring, scaled from its own centre). */
+.thread-ring {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 1.25;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Status pill: each new message rises in; the previous one is simply replaced (no queue). */
+.pill-text {
+  display: inline-block;
+  transition:
+    opacity var(--dur-micro) var(--ease-out),
+    transform var(--dur-micro) var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+
+/* One entrance for small UI that mounts in place (results, step swaps): 8px rise, 260ms. */
+.enter-up {
+  transition:
+    opacity var(--dur-panel) var(--ease-out),
+    translate var(--dur-panel) var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+.enter-slow {
+  transition-duration: var(--dur-morph);
+}
+
+/* Modules arriving in "Tu sistema": a short wave (stagger set inline from motion.ts). */
+.builder-tag {
+  transition:
+    opacity var(--dur-panel) var(--ease-out),
+    transform var(--dur-panel) var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+/* Payoff card: a fact that just arrived from the simulator gets one quiet highlight. */
+.payoff-new {
+  animation: payoff-new 1600ms var(--ease-out) both;
+}
+@keyframes payoff-new {
+  0% {
+    background-color: color-mix(in oklab, var(--color-accent) 16%, transparent);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+/* Reduced motion: state changes are instant or a short crossfade (<= 150ms); nothing travels. */
+@media (prefers-reduced-motion: reduce) {
+  .sx-pulse,
+  .thread-ring {
+    display: none;
+  }
+  .pill-text,
+  .enter-up,
+  .builder-tag {
+    transition: opacity 150ms ease;
+    @starting-style {
+      opacity: 0;
+      transform: none;
+      translate: none;
+    }
+  }
+  .payoff-new {
+    animation: none;
   }
 }

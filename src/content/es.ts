@@ -42,6 +42,9 @@ export const es = {
     modules: "{n} módulos",
     oneModule: "1 módulo",
     test: "Procesando pedido…",
+    testStep: "Probando · {module}",
+    testDone: "Prueba completa · {n} módulos",
+    booked: "Cita lista",
     events: {
       pedido: "Procesando pedido…",
       stock: "Consultando inventario…",

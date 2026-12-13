@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { dur, ease, prefersReducedMotion } from "@/lib/motion";
 import { Check, X } from "@phosphor-icons/react";
 import { copy } from "@/content";
 import { edges, modules } from "@/content/system";
@@ -84,7 +85,7 @@ function edgePath(layout: Layout, id: EdgeId): string {
 }
 
 /** A test order running through the visitor's system: modules in flow order, restarted per run. */
-export type TestRun = { id: number; path: readonly ModuleId[] };
+export type TestRun = { id: number; path: readonly ModuleId[]; /** ms between modules (default TEST_STEP_MS) */ step?: number };
 
 /** Delay between modules while the test order flows. */
 export const TEST_STEP_MS = 480;
@@ -158,7 +159,7 @@ function Variant({ layout, compact, selected, run, className, openId, onTap }: V
                 aria-pressed={on}
                 onClick={() => onTap(id)}
                 className={cn(
-                  "relative flex min-h-11 items-center rounded-[var(--radius-panel)] border bg-raised text-left transition-[opacity,border-color,background-color,transform] duration-300 active:scale-[0.97]",
+                  "relative flex min-h-11 items-center rounded-[var(--radius-panel)] border bg-raised text-left transition-[opacity,border-color,background-color,transform] duration-[var(--dur-micro)] ease-out active:scale-[0.97]",
                   "hover:border-n-9 hover:opacity-100",
                   compact ? "gap-1.5 px-2.5 py-2" : "gap-2.5 px-3.5 py-2.5",
                   on ? "border-touch/80 opacity-100" : selected.length > 0 ? "border-line-strong opacity-65" : "border-n-8",
@@ -169,7 +170,7 @@ function Variant({ layout, compact, selected, run, className, openId, onTap }: V
                   aria-hidden
                   size={compact ? 15 : 18}
                   weight={on ? "fill" : "regular"}
-                  className={cn("shrink-0 transition-colors duration-300", on ? "text-touch" : "text-subtle")}
+                  className={cn("shrink-0 transition-colors duration-[var(--dur-panel)]", on ? "text-touch" : "text-subtle")}
                 />
                 <span className="whitespace-nowrap">
                   <span className={cn("block font-medium text-fg", compact ? "text-[0.8rem]" : "text-step--1")}>
@@ -189,7 +190,7 @@ function Variant({ layout, compact, selected, run, className, openId, onTap }: V
                     key={run?.id}
                     aria-hidden
                     className="node-hit"
-                    style={{ "--hit-delay": `${step * TEST_STEP_MS}ms` } as CSSProperties}
+                    style={{ "--hit-delay": `${step * (run?.step ?? TEST_STEP_MS)}ms` } as CSSProperties}
                   />
                 )}
               </button>
@@ -212,13 +213,28 @@ export function SystemDiagram({ selected, run }: Props) {
   const [, toggle] = useDemoModules();
   const [openId, setOpenId] = useState<ModuleId | null>(null);
   const root = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const { scenario } = useScenario();
+
+  /** The visible button for a module (one per layout; only one layout is displayed). */
+  const nodeButton = (id: ModuleId) =>
+    [...(root.current?.querySelectorAll<HTMLElement>(`[data-node="${id}"]`) ?? [])].find((b) => b.offsetParent !== null);
+
+  // The panel grows out of the node that opened it (transform-origin at the node, in panel space).
+  useLayoutEffect(() => {
+    const p = panel.current;
+    const b = openId ? nodeButton(openId) : undefined;
+    if (!p || !b) return;
+    const pr = p.getBoundingClientRect();
+    const br = b.getBoundingClientRect();
+    p.style.setProperty("--panel-origin", `${br.left + br.width / 2 - pr.left}px ${br.top + br.height / 2 - pr.top}px`);
+  }, [openId]);
 
   // Tap or click outside the diagram closes the panel; Escape too.
   useEffect(() => {
     if (!openId) return;
     const onDown = (e: PointerEvent) => {
-      if (root.current && !root.current.contains(e.target as Node)) setOpenId(null);
+      if (root.current && !root.current.contains(e.target as Node)) close(false);
     };
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && close(true);
     document.addEventListener("pointerdown", onDown);
@@ -229,14 +245,23 @@ export function SystemDiagram({ selected, run }: Props) {
     };
   });
 
+  /** Closes back into its node (faster than it opened); a tap on another node mid-close wins. */
   function close(returnFocus: boolean) {
     const id = openId;
-    setOpenId(null);
-    if (returnFocus && id) {
-      requestAnimationFrame(() => {
-        root.current?.querySelectorAll<HTMLElement>(`[data-node="${id}"]`).forEach((b) => b.offsetParent !== null && b.focus());
-      });
-    }
+    if (!id) return;
+    const finish = () => {
+      setOpenId((cur) => (cur === id ? null : cur));
+      if (returnFocus) requestAnimationFrame(() => nodeButton(id)?.focus());
+    };
+    const p = panel.current;
+    if (!p || prefersReducedMotion()) return finish();
+    p.animate(
+      [
+        { opacity: 1, transform: "scale(1)" },
+        { opacity: 0, transform: "scale(0.94)" },
+      ],
+      { duration: dur.exit, easing: ease.out, fill: "forwards" },
+    ).finished.then(finish, finish);
   }
 
   const onTap = (id: ModuleId) => {
@@ -255,6 +280,7 @@ export function SystemDiagram({ selected, run }: Props) {
       {openId && (
         <div
           key={openId}
+          ref={panel}
           id="modulo-detalle"
           role="region"
           aria-label={s.modules[openId].label}
@@ -263,7 +289,6 @@ export function SystemDiagram({ selected, run }: Props) {
             "node-panel z-[var(--z-menu)] rounded-[var(--radius-panel)] border border-touch/50 bg-raised p-4 shadow-[0_24px_60px_-20px_rgb(0_0_0/0.75)] sm:p-5",
             "relative mt-4 sm:absolute sm:mt-0 sm:left-0 sm:top-[58%] sm:w-[min(18rem,36%)]",
           )}
-          style={{ "--panel-origin": "top left" } as CSSProperties}
         >
           <div className="flex items-start justify-between gap-3">
             <p className="font-display text-step-1 font-semibold text-fg">{s.modules[openId].label}</p>
@@ -294,11 +319,11 @@ export function SystemDiagram({ selected, run }: Props) {
             {s.panel.include}
             <span
               aria-hidden
-              className={cn("relative h-6 w-10 shrink-0 rounded-full transition-colors duration-200", included ? "bg-touch" : "bg-n-6")}
+              className={cn("relative h-6 w-10 shrink-0 rounded-full transition-colors duration-[var(--dur-micro)]", included ? "bg-touch" : "bg-n-6")}
             >
               <span
                 className={cn(
-                  "absolute top-1 size-4 rounded-full transition-[left] duration-200 ease-[var(--ease-out-strong)]",
+                  "absolute top-1 size-4 rounded-full transition-[left] duration-[var(--dur-micro)] ease-out",
                   included ? "left-5 bg-bg" : "left-1 bg-fg",
                 )}
               />

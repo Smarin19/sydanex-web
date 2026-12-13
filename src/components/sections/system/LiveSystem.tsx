@@ -6,7 +6,9 @@ import { copy, fmt } from "@/content";
 import { modules, painMap, painOrder } from "@/content/system";
 import { testOrder } from "@/content/simulator";
 import type { PainId } from "@/content/types";
-import { flashActivity, haptic, noteJourney, setDemoModules, useDemoModules, usePain, useScenario } from "@/lib/stores";
+import { haptic, noteJourney, sequenceActivity, setDemoModules, useDemoModules, usePain, useScenario } from "@/lib/stores";
+import { flyPulse, getThread } from "@/lib/choreo";
+import { stagger } from "@/lib/motion";
 import { cn } from "@/lib/cn";
 import { RevealHeading } from "@/components/ui/RevealHeading";
 import { BookingButton } from "@/components/booking/BookingButton";
@@ -25,6 +27,9 @@ export function LiveSystem() {
   const [selected] = useDemoModules();
   const [visible, setVisible] = useState(false);
   const [run, setRun] = useState<TestRun | null>(null);
+  const [light, setLight] = useState<TestRun | null>(null);
+  const hintTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const builderCount = useRef<HTMLSpanElement>(null);
   const { scenario } = useScenario();
   const figure = useRef<HTMLDivElement>(null);
   const matched = painOrder.find((p) => p === pain && sameSet(painMap[p].modules, selected));
@@ -48,20 +53,39 @@ export function LiveSystem() {
     return () => io.disconnect();
   }, []);
 
-  const choose = (id: PainId) => {
+  useEffect(() => () => clearTimeout(hintTimer.current), []);
+
+  const choose = (id: PainId, input: HTMLInputElement) => {
     haptic();
     noteJourney({ painPicked: true });
     setPain(id);
-    setDemoModules(id === "all" ? modules : painMap[id].modules);
+    const next = id === "all" ? modules : painMap[id].modules;
+    setDemoModules(next);
     setRun(null);
+    // Hand-off: the picked pain travels into "Tu sistema", and its modules light along their flows.
+    const chip = input.closest("label");
+    if (chip && builderCount.current) void flyPulse(chip, builderCount.current, { arc: 0.1 });
+    setLight((cur) => ({ id: (cur?.id ?? 1000) + 1, path: testOrder.filter((m) => next.includes(m)), step: stagger.flow }));
   };
 
   const test = () => {
     if (path.length === 0) return;
     haptic();
     noteJourney({ tested: true });
+    setLight(null);
     setRun((cur) => ({ id: (cur?.id ?? 0) + 1, path }));
-    flashActivity(copy.status.test, path.length * TEST_STEP_MS + 900);
+    // The header pill follows the order module by module, in sync with the rings on the map.
+    const end = path.length * TEST_STEP_MS;
+    sequenceActivity(
+      [
+        ...path.map((m, i) => ({ at: i * TEST_STEP_MS, text: fmt(copy.status.testStep, { module: s.modules[m].label }) })),
+        { at: end, text: fmt(copy.status.testDone, { n: path.length }) },
+      ],
+      end + 1400,
+    );
+    // When the order finishes, a hint pulse continues down the thread toward "Mira el cambio".
+    clearTimeout(hintTimer.current);
+    hintTimer.current = setTimeout(() => getThread()?.hint("sistema", "demo"), end + 200);
   };
 
   return (
@@ -82,7 +106,7 @@ export function LiveSystem() {
                 <label
                   key={id}
                   className={cn(
-                    "relative flex min-h-11 cursor-pointer items-center gap-3 rounded-[var(--radius-control)] border px-4 py-2.5 text-step--1 font-medium transition-[background-color,border-color,color,transform] duration-200 active:scale-[0.98]",
+                    "chip relative flex min-h-11 cursor-pointer items-center gap-3 rounded-[var(--radius-control)] border px-4 py-2.5 text-step--1 font-medium",
                     "has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent",
                     matched === id ? "border-touch/80 bg-raised text-fg" : "border-line-strong text-muted hover:border-n-9 hover:text-fg",
                   )}
@@ -92,7 +116,7 @@ export function LiveSystem() {
                     name="dolor"
                     value={id}
                     checked={matched === id}
-                    onChange={() => choose(id)}
+                    onChange={(e) => choose(id, e.currentTarget)}
                     className="sr-only"
                   />
                   <span
@@ -115,14 +139,16 @@ export function LiveSystem() {
               <HandTap aria-hidden size={18} className="shrink-0 text-touch" />
               {s.hint}
             </p>
-            <SystemDiagram selected={selected} run={run} />
+            <SystemDiagram selected={selected} run={run ?? light} />
           </div>
 
           <div className="border-t border-line pt-7 lg:col-span-4 lg:row-start-2">
             <div aria-live="polite">
               <h3 className="flex items-baseline justify-between gap-3 font-display text-step-1 font-semibold text-fg">
                 {s.builder.title}
-                <span className="tabular font-sans text-step--1 font-medium text-touch">{selected.length > 0 && count}</span>
+                <span ref={builderCount} className="tabular font-sans text-step--1 font-medium text-touch">
+                  {selected.length > 0 && count}
+                </span>
               </h3>
               {selected.length === 0 ? (
                 <p className="mt-2 text-step--1 text-muted">{s.builder.empty}</p>
@@ -130,10 +156,11 @@ export function LiveSystem() {
                 <ul className="mt-3 flex flex-wrap gap-1.5">
                   {testOrder
                     .filter((m) => selected.includes(m))
-                    .map((m) => (
+                    .map((m, i) => (
                       <li
                         key={m}
-                        className="rounded-full border border-touch/45 bg-touch/[0.07] px-2.5 py-1 text-step--2 font-medium text-fg"
+                        className="builder-tag rounded-full border border-touch/45 bg-touch/[0.07] px-2.5 py-1 text-step--2 font-medium text-fg"
+                        style={{ transitionDelay: `${i * stagger.base}ms` }}
                       >
                         {s.modules[m].label}
                       </li>
@@ -143,7 +170,7 @@ export function LiveSystem() {
               {detail && (
                 <div
                   key={matched}
-                  className="mt-5 transition-[opacity,translate] duration-300 ease-out starting:translate-y-1.5 starting:opacity-0"
+                  className="enter-up mt-5"
                 >
                   <p className="text-step--1 text-text">{detail.summary}</p>
                   <ul className="mt-3 space-y-2">
@@ -179,7 +206,7 @@ export function LiveSystem() {
                   {run.path.map((m, i) => (
                     <li
                       key={m}
-                      className="flex w-fit items-start gap-2 rounded-[var(--radius-control)] border border-accent/35 bg-accent/[0.06] px-2.5 py-1.5 text-step--2 text-text transition-[opacity,translate] duration-300 ease-[var(--ease-out-strong)] starting:translate-y-1 starting:opacity-0"
+                      className="enter-up flex w-fit items-start gap-2 rounded-[var(--radius-control)] border border-accent/35 bg-accent/[0.06] px-2.5 py-1.5 text-step--2 text-text"
                       style={{ transitionDelay: `${i * TEST_STEP_MS + 150}ms` }}
                     >
                       <Check aria-hidden size={14} weight="bold" className="mt-[0.15em] shrink-0 text-accent" />
@@ -189,7 +216,7 @@ export function LiveSystem() {
                     </li>
                   ))}
                   <li
-                    className="pt-1 text-step--2 text-muted transition-opacity duration-300 starting:opacity-0"
+                    className="enter-up pt-1 text-step--2 text-muted"
                     style={{ transitionDelay: `${run.path.length * TEST_STEP_MS + 200}ms` }}
                   >
                     {fmt(s.test.done, { n: run.path.length })}
