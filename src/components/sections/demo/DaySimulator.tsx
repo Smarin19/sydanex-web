@@ -18,7 +18,8 @@ import {
 import { copy, fmt } from "@/content";
 import type { SimArtifact } from "@/content/es";
 import { simEvents, simModules, simNodes, simTotals, type SimEventId, type SimNode, type SimTotals } from "@/content/simulator";
-import { addDemoModules, flashActivity } from "@/lib/stores";
+import type { SimEventCopy } from "@/content/business";
+import { addDemoModules, flashActivity, noteJourney, useScenario } from "@/lib/stores";
 import { formatCop } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { BookingButton } from "@/components/booking/BookingButton";
@@ -39,6 +40,13 @@ const eventIcons: Record<SimEventId, Icon> = {
 
 const eventById = (id: SimEventId) => simEvents.find((e) => e.id === id)!;
 
+/** The day's copy for the visitor's business (the distribuidora day while unanswered). */
+function useDay() {
+  const { scenario, scenarioId } = useScenario();
+  const events: Record<SimEventId, SimEventCopy> = scenario.events ?? copy.demo.events;
+  return { events, scenario, scenarioId };
+}
+
 /**
  * "Mira el cambio": one illustrative business day told twice. The visitor fires the day's moments
  * (or plays the whole day); "Hoy, sin sistema" piles up chats, notes and Excel errors while
@@ -47,6 +55,7 @@ const eventById = (id: SimEventId) => simEvents.find((e) => e.id === id)!;
  */
 export function DaySimulator() {
   const d = copy.demo;
+  const { events, scenario, scenarioId } = useDay();
   const [fired, setFired] = useState<SimEventId[]>([]);
   const [playing, setPlaying] = useState(false);
   const [view, setView] = useState<World>("before");
@@ -57,15 +66,16 @@ export function DaySimulator() {
 
   const done = fired.length === simEvents.length;
   const isPlaying = playing && !done;
-  const before = simTotals(fired, "before");
-  const after = simTotals(fired, "after");
+  const before = simTotals(fired, "before", scenarioId);
+  const after = simTotals(fired, "after", scenarioId);
   const last = fired.at(-1);
 
   const fire = (id: SimEventId) => {
     if (fired.includes(id)) return;
     const ev = eventById(id);
-    const c = d.events[id];
+    const c = events[id];
     setFired((cur) => (cur.includes(id) ? cur : [...cur, id]));
+    noteJourney({ day: [id] });
     setUnseen(view === "before" ? "after" : "before");
     flashActivity(copy.status.events[id], ev.path.length * STEP_MS + 700);
     setAnnouncement(
@@ -118,7 +128,9 @@ export function DaySimulator() {
 
   const scrub = (n: number) => {
     setPlaying(false);
-    setFired(simEvents.slice(0, n).map((e) => e.id));
+    const ids = simEvents.slice(0, n).map((e) => e.id);
+    setFired(ids);
+    noteJourney({ day: ids });
   };
 
   const show = (w: World) => {
@@ -139,7 +151,7 @@ export function DaySimulator() {
   };
 
   const scrubValue = fired.length;
-  const clock = scrubValue === 0 ? d.dayStart : d.events[simEvents[scrubValue - 1].id].time;
+  const clock = scrubValue === 0 ? d.dayStart : events[simEvents[scrubValue - 1].id].time;
 
   return (
     <div className="flex flex-col gap-6">
@@ -149,7 +161,7 @@ export function DaySimulator() {
           <span className="rounded-full border border-touch/50 px-2.5 py-1 font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-touch">
             {d.badge}
           </span>
-          {d.business}
+          {scenario.business}
         </p>
         <div className="flex items-center gap-2">
           <button type="button" onClick={togglePlay} className="btn btn-secondary min-h-11 px-4" aria-pressed={isPlaying}>
@@ -184,14 +196,14 @@ export function DaySimulator() {
           max={simEvents.length}
           step={1}
           value={scrubValue}
-          aria-valuetext={scrubValue === 0 ? d.dayStart : `${clock}, ${d.events[simEvents[scrubValue - 1].id].label}`}
+          aria-valuetext={scrubValue === 0 ? d.dayStart : `${clock}, ${events[simEvents[scrubValue - 1].id].label}`}
           onChange={(e) => scrub(Number(e.target.value))}
           className="sim-range mt-1 h-11 w-full cursor-pointer"
           style={{ "--fill": `${(scrubValue / simEvents.length) * 100}%` } as CSSProperties}
         />
         <ol aria-label={d.eventsLabel} className="mt-2 grid grid-cols-2 gap-2 lg:grid-cols-4">
           {simEvents.map(({ id }) => {
-            const c = d.events[id];
+            const c = events[id];
             const on = fired.includes(id);
             const IconCmp = eventIcons[id];
             return (
@@ -362,12 +374,13 @@ const tilt = ["-1.4deg", "0.9deg", "-0.5deg", "1.3deg", "-1deg", "0.6deg", "-1.6
 
 function BeforePile({ fired }: { fired: readonly SimEventId[] }) {
   const d = copy.demo;
+  const { events } = useDay();
   if (fired.length === 0) {
     return <p className="text-step--1 text-muted">{d.emptyBefore}</p>;
   }
   // Chronological index keeps each piece's tilt stable while newer pieces land on top.
   let k = 0;
-  const pieces = fired.flatMap((id) => d.events[id].before.map((a, i) => ({ key: `${id}-${i}`, a, k: k++ })));
+  const pieces = fired.flatMap((id) => events[id].before.map((a, i) => ({ key: `${id}-${i}`, a, k: k++ })));
   return (
     <ul className="flex flex-col-reverse gap-2.5">
       {pieces.map(({ key, a, k: idx }) => (
@@ -433,6 +446,7 @@ function Artifact({ a }: { a: SimArtifact }) {
 
 function AfterPipeline({ fired, last }: { fired: readonly SimEventId[]; last: SimEventId | undefined }) {
   const d = copy.demo;
+  const { events } = useDay();
   const lastPath = last ? eventById(last).path : [];
   const latestFor = (node: SimNode) =>
     [...fired].reverse().find((id) => eventById(id).path.includes(node));
@@ -486,7 +500,7 @@ function AfterPipeline({ fired, last }: { fired: readonly SimEventId[]; last: Si
                     style={{ transitionDelay: now ? `${order * STEP_MS + 160}ms` : "0ms" }}
                   >
                     <Check aria-hidden size={14} weight="bold" className="mt-[0.15em] shrink-0 text-accent" />
-                    {(d.events[ev].after as Partial<Record<SimNode, string>>)[node]}
+                    {events[ev].after[node]}
                   </p>
                 ) : (
                   <p className="mt-0.5 text-step--2 text-subtle">{d.idle}</p>
@@ -519,4 +533,10 @@ function Summary({ before, after }: { before: SimTotals; after: SimTotals }) {
       <BookingButton className="w-full sm:w-auto" onClick={() => addDemoModules(simModules)} />
     </div>
   );
+}
+
+/** Restart the day when the business type changes, so every moment reads in the new scenario. */
+export function ScenarioDay() {
+  const { scenarioId } = useScenario();
+  return <DaySimulator key={scenarioId} />;
 }

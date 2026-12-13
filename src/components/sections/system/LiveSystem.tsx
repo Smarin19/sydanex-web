@@ -6,7 +6,7 @@ import { copy, fmt } from "@/content";
 import { modules, painMap, painOrder } from "@/content/system";
 import { testOrder } from "@/content/simulator";
 import type { PainId } from "@/content/types";
-import { flashActivity, setDemoModules, useDemoModules, usePain } from "@/lib/stores";
+import { flashActivity, haptic, noteJourney, setDemoModules, useDemoModules, usePain, useScenario } from "@/lib/stores";
 import { cn } from "@/lib/cn";
 import { RevealHeading } from "@/components/ui/RevealHeading";
 import { BookingButton } from "@/components/booking/BookingButton";
@@ -25,6 +25,7 @@ export function LiveSystem() {
   const [selected] = useDemoModules();
   const [visible, setVisible] = useState(false);
   const [run, setRun] = useState<TestRun | null>(null);
+  const { scenario } = useScenario();
   const figure = useRef<HTMLDivElement>(null);
   const matched = painOrder.find((p) => p === pain && sameSet(painMap[p].modules, selected));
   const detail = matched ? s.pains[matched] : null;
@@ -48,6 +49,8 @@ export function LiveSystem() {
   }, []);
 
   const choose = (id: PainId) => {
+    haptic();
+    noteJourney({ painPicked: true });
     setPain(id);
     setDemoModules(id === "all" ? modules : painMap[id].modules);
     setRun(null);
@@ -55,6 +58,8 @@ export function LiveSystem() {
 
   const test = () => {
     if (path.length === 0) return;
+    haptic();
+    noteJourney({ tested: true });
     setRun((cur) => ({ id: (cur?.id ?? 0) + 1, path }));
     flashActivity(copy.status.test, path.length * TEST_STEP_MS + 900);
   };
@@ -163,7 +168,7 @@ export function LiveSystem() {
 
             {run && (
               <div key={run.id} aria-live="polite" className="mt-6">
-                <p className="text-step--2 font-semibold text-muted">{s.test.title}</p>
+                <p className="text-step--2 font-semibold text-muted">{scenario.test.title}</p>
                 <ol className="mt-2.5 flex flex-col gap-1.5">
                   {!run.path.includes("whatsapp") && (
                     <li className="flex items-start gap-2 text-step--2 text-danger-text">
@@ -179,7 +184,7 @@ export function LiveSystem() {
                     >
                       <Check aria-hidden size={14} weight="bold" className="mt-[0.15em] shrink-0 text-accent" />
                       <span>
-                        <span className="font-semibold text-fg">{s.modules[m].label}:</span> {s.test.reactions[m]}
+                        <span className="font-semibold text-fg">{s.modules[m].label}:</span> {scenario.test.reactions[m] ?? s.test.reactions[m]}
                       </span>
                     </li>
                   ))}

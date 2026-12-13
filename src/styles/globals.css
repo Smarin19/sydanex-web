@@ -713,3 +713,161 @@ html:has(.booking-dialog[open]) {
     rotate: 0deg;
   }
 }
+
+/* ── Recorrido: "el hilo", chapters and personalization ───────────────────────────────────── */
+
+/* The thread: low contrast, 1px; only the comet near the pulse is bright. */
+.thread-base {
+  stroke: var(--color-n-6);
+  stroke-width: 1;
+  opacity: 0.35;
+}
+.thread-trail {
+  stroke: var(--color-n-8);
+  stroke-width: 1;
+  opacity: 0.7;
+}
+.thread-comet {
+  stroke: var(--color-accent);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  opacity: 0.75;
+}
+.thread-core {
+  fill: var(--color-accent);
+}
+.thread-halo {
+  fill: var(--color-accent);
+  opacity: 0.16;
+}
+.thread-dot {
+  fill: var(--color-n-1);
+  stroke: var(--color-n-8);
+  stroke-width: 1;
+  transition:
+    fill 300ms ease,
+    stroke 300ms ease;
+}
+.thread-dot[data-state="past"] {
+  stroke: var(--color-n-9);
+  fill: var(--color-n-8);
+}
+.thread-dot[data-state="current"] {
+  stroke: var(--color-accent);
+  fill: var(--color-accent);
+}
+.thread-end[data-state="current"] {
+  fill: var(--color-n-1);
+  stroke-width: 1.5;
+}
+@media (prefers-reduced-motion: reduce) {
+  .thread-comet,
+  .thread-pulse {
+    display: none;
+  }
+}
+
+/* Payoff card: lights up when the order arrives at the end of the thread. */
+[data-thread-end] {
+  transition: border-color 500ms ease, box-shadow 500ms ease;
+}
+[data-thread-end][data-arrived] {
+  border-color: color-mix(in oklab, var(--color-accent) 45%, transparent);
+  box-shadow: 0 18px 50px -28px color-mix(in oklab, var(--color-accent) 55%, transparent);
+}
+
+/* Chips: one row that scrolls sideways on phones (no page overflow), satisfying press feedback. */
+.chip-row {
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  mask-image: linear-gradient(90deg, #000 calc(100% - 2.5rem), transparent);
+}
+.chip-row::-webkit-scrollbar {
+  display: none;
+}
+@media (min-width: 40rem) {
+  .chip-row {
+    mask-image: none;
+  }
+}
+.chip {
+  scroll-snap-align: start;
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    color 200ms ease,
+    transform 160ms var(--ease-out-strong);
+}
+.chip:active {
+  transform: scale(0.96);
+}
+
+/* Mobile chapter strip: hairline progress driven by the scroll timeline where supported. */
+.journey-progress {
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+@supports (animation-timeline: scroll()) {
+  .journey-progress {
+    animation: journey-grow linear both;
+    animation-timeline: scroll(root block);
+  }
+}
+@keyframes journey-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.journey-strip {
+  transition:
+    transform 260ms var(--ease-out-strong),
+    opacity 200ms ease;
+}
+.journey-strip[data-hidden] {
+  transform: translateY(-100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Desktop chapter index: labels only for the current chapter, or all while hovering/focusing. */
+.chapter-index .chapter-label {
+  opacity: 0;
+  transform: translateX(4px);
+  transition:
+    opacity 200ms ease,
+    transform 200ms var(--ease-out-strong);
+}
+.chapter-index .chapter-flash {
+  animation: chapter-flash 2600ms var(--ease-out-strong) both;
+}
+.chapter-index:hover .chapter-label,
+.chapter-index:focus-within .chapter-label {
+  animation: none;
+  opacity: 1;
+  transform: none;
+}
+@keyframes chapter-flash {
+  0% {
+    opacity: 0;
+    transform: translateX(4px);
+  }
+  12%,
+  78% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .journey-strip,
+  .chapter-index .chapter-label {
+    transition: opacity 200ms ease;
+    transform: none;
+  }
+}

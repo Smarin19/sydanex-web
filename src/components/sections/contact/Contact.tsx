@@ -1,6 +1,8 @@
 import { copy, fmt, site } from "@/content";
 import { BookingFlow } from "@/components/booking/BookingFlow";
 import { RevealHeading } from "@/components/ui/RevealHeading";
+import { PayoffCard } from "@/components/journey/PayoffCard";
+import { ScenarioText } from "@/components/journey/ScenarioText";
 
 /**
  * Final CTA: the same short booking flow as the "Agendar cita" sheet, inline. The pain picked in
@@ -15,10 +17,15 @@ export function Contact() {
           <RevealHeading id="contacto-title" className="display-wide text-step-5 font-[700] tracking-[-0.03em]">
             {c.title}
           </RevealHeading>
-          <p className="mt-5 max-w-[32rem] text-step-1 text-muted">{c.intro}</p>
+          <p className="mt-5 max-w-[32rem] text-step-1 text-muted">
+            <ScenarioText template="contactIntro" fallback={c.intro} />
+          </p>
           <p className="mt-4 text-step--1 text-subtle">
             {fmt(copy.commitments.items[3].title, { responseTime: site.responseTime })}
           </p>
+          <div className="mt-8">
+            <PayoffCard />
+          </div>
         </div>
         <div className="lg:col-span-6 lg:col-start-7">
           <div className="rounded-[var(--radius-panel)] border border-line-strong bg-surface p-5 xs:p-6 md:p-8">

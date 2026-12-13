@@ -18,13 +18,15 @@ import { Projects } from "@/components/sections/Projects";
 import { StackSecurity } from "@/components/sections/StackSecurity";
 import { LiveSystem } from "@/components/sections/system/LiveSystem";
 import { copy } from "@/content";
+import { ChapterIndex } from "@/components/journey/ChapterNav";
+import { Thread } from "@/components/journey/Thread";
 
 export default function HomePage() {
   return (
     <>
       <Preloader line={copy.preloader.line} />
       <Header />
-      <main id="contenido" tabIndex={-1} className="outline-none">
+      <main id="contenido" tabIndex={-1} className="relative outline-none">
         <Hero />
         <Clients />
         <Pains />
@@ -39,7 +41,9 @@ export default function HomePage() {
         <Comparison />
         <Faq />
         <Contact />
+        <Thread />
       </main>
+      <ChapterIndex />
       <Footer />
       <StickyBookingBar />
       <JsonLd />

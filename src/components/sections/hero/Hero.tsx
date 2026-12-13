@@ -3,6 +3,7 @@ import { LogoMark } from "@/components/brand/LogoMark";
 import { BookingButton } from "@/components/booking/BookingButton";
 import { Magnetic } from "@/components/ui/Magnetic";
 import { MotionToggle } from "@/components/ui/MotionToggle";
+import { BusinessPicker } from "@/components/journey/BusinessPicker";
 import { ChaosFragments } from "./ChaosFragments";
 import { HeroStage } from "./HeroStage";
 
@@ -48,6 +49,13 @@ export function Hero() {
               {h.secondaryCta}
             </a>
           </div>
+          <div data-hero-follow className="relative z-[var(--z-content)] mt-8 md:mt-10">
+            <BusinessPicker />
+          </div>
+          <p data-hero-follow className="mt-6 hidden items-center gap-2.5 text-step--2 text-subtle md:flex">
+            <span aria-hidden className="size-1.5 rounded-full bg-accent shadow-[0_0_10px_2px_rgb(0_209_255/0.35)]" />
+            {copy.journey.thread}
+          </p>
         </div>
       </div>
     </HeroStage>

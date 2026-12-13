@@ -5,7 +5,7 @@ import { Check, X } from "@phosphor-icons/react";
 import { copy } from "@/content";
 import { edges, modules } from "@/content/system";
 import type { EdgeId, ModuleId } from "@/content/types";
-import { useDemoModules } from "@/lib/stores";
+import { haptic, useDemoModules, useScenario } from "@/lib/stores";
 import { moduleIcons as icons } from "./module-icons";
 import { cn } from "@/lib/cn";
 
@@ -47,15 +47,15 @@ const wide: Layout = {
 /** Mobile: the same system folded into two columns, flowing downward. */
 const narrow: Layout = {
   w: 360,
-  h: 600,
+  h: 540,
   nodes: {
-    whatsapp: [88, 50],
-    leads: [272, 50],
-    automatizaciones: [88, 205],
-    crm: [272, 205],
-    inventario: [88, 365],
-    finanzas: [272, 365],
-    reportes: [180, 540],
+    whatsapp: [88, 46],
+    leads: [272, 46],
+    automatizaciones: [88, 186],
+    crm: [272, 186],
+    inventario: [88, 332],
+    finanzas: [272, 332],
+    reportes: [180, 492],
   },
   bend: {
     "whatsapp>leads": "h",
@@ -204,14 +204,15 @@ function Variant({ layout, compact, selected, run, className, openId, onTap }: V
 /**
  * "Arma tu sistema": every module is a toggle button. Tapping adds it to (or removes it from) the
  * visitor's system, highlighted in amber, and shows what it does. The detail panel never covers a
- * node: on wide screens it docks in the empty lower-left corner of the map, on phones it is a small
- * bottom card. Two layouts toggled with CSS (no hydration switch).
+ * node: on wide screens it docks in the empty lower-left corner of the map, on phones it expands
+ * inline right below the map (never over it). Two layouts toggled with CSS (no hydration switch).
  */
 export function SystemDiagram({ selected, run }: Props) {
   const s = copy.system;
   const [, toggle] = useDemoModules();
   const [openId, setOpenId] = useState<ModuleId | null>(null);
   const root = useRef<HTMLDivElement>(null);
+  const { scenario } = useScenario();
 
   // Tap or click outside the diagram closes the panel; Escape too.
   useEffect(() => {
@@ -239,6 +240,7 @@ export function SystemDiagram({ selected, run }: Props) {
   }
 
   const onTap = (id: ModuleId) => {
+    haptic();
     toggle(id);
     setOpenId(id);
   };
@@ -259,7 +261,7 @@ export function SystemDiagram({ selected, run }: Props) {
           aria-live="polite"
           className={cn(
             "node-panel z-[var(--z-menu)] rounded-[var(--radius-panel)] border border-touch/50 bg-raised p-4 shadow-[0_24px_60px_-20px_rgb(0_0_0/0.75)] sm:p-5",
-            "fixed inset-x-3 bottom-3 sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:top-[58%] sm:w-[min(18rem,36%)]",
+            "relative mt-4 sm:absolute sm:mt-0 sm:left-0 sm:top-[58%] sm:w-[min(18rem,36%)]",
           )}
           style={{ "--panel-origin": "top left" } as CSSProperties}
         >
@@ -277,13 +279,16 @@ export function SystemDiagram({ selected, run }: Props) {
           <p className="mt-1.5 text-step--1 text-text">{s.modules[openId].does}</p>
           <p className="mt-2 text-step--1 text-muted">
             <span className="font-semibold text-subtle">{s.panel.example}: </span>
-            {s.modules[openId].example}
+            {scenario.examples[openId] ?? s.modules[openId].example}
           </p>
           <button
             type="button"
             role="switch"
             aria-checked={included}
-            onClick={() => toggle(openId)}
+            onClick={() => {
+              haptic();
+              toggle(openId);
+            }}
             className="mt-4 flex min-h-11 w-full items-center justify-between gap-3 rounded-[var(--radius-control)] border border-line-strong px-3.5 py-2 text-step--1 font-medium text-fg transition-colors hover:border-touch/70"
           >
             {s.panel.include}

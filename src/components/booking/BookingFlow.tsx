@@ -6,10 +6,10 @@ import { ArrowLeft, ArrowRight, Check, WhatsappLogo, X } from "@phosphor-icons/r
 import { copy, fmt, site } from "@/content";
 import { painOrder } from "@/content/system";
 import type { PainId, TimeSlot } from "@/content/types";
-import { useDemoModules, usePain } from "@/lib/stores";
+import { noteJourney, useDemoModules, useJourney, usePain, useScenario } from "@/lib/stores";
 import { whatsappUrl } from "@/lib/whatsapp";
 import { cn } from "@/lib/cn";
-import { bookingTarget } from "./compose";
+import { bookingTarget, daySummary } from "./compose";
 
 type Field = "name" | "phone" | "time" | "consent";
 type Errors = Partial<Record<Field, string>>;
@@ -43,6 +43,8 @@ export function BookingFlow({ TitleAs = "h2", titleId, onClose, inline = false }
   const b = copy.booking;
   const [pain, setPain] = usePain();
   const [modules, toggleModule] = useDemoModules();
+  const { business, scenarioId } = useScenario();
+  const journey = useJourney();
   const [step, setStep] = useState<Step>(1);
   const [picked, setPicked] = useState(pain !== "all");
   const [time, setTime] = useState<TimeSlot | null>(null);
@@ -58,6 +60,7 @@ export function BookingFlow({ TitleAs = "h2", titleId, onClose, inline = false }
   function choose(p: PainId) {
     setPain(p);
     setPicked(true);
+    noteJourney({ painPicked: true });
     setStep(2);
     focusSoon(`#${CSS.escape(id("name"))}`);
   }
@@ -88,7 +91,16 @@ export function BookingFlow({ TitleAs = "h2", titleId, onClose, inline = false }
       return;
     }
 
-    const target = bookingTarget({ name, phone, company, time, pain, modules });
+    const target = bookingTarget({
+      name,
+      phone,
+      company,
+      time,
+      pain,
+      modules,
+      business,
+      day: daySummary(journey.day, scenarioId),
+    });
     window.open(target.url, "_blank", "noopener,noreferrer");
     setResult({ name: name.split(/\s+/)[0] ?? name, ...target });
     setStep("done");

@@ -17,3 +17,9 @@ export type EdgeId = `${ModuleId}>${ModuleId}`;
 
 /** Preferred time of day for the booking call. */
 export type TimeSlot = "manana" | "tarde";
+
+/** "¿Qué tipo de negocio tienes?" answer at the hero. Null (unanswered) uses the distribuidora example. */
+export type BusinessId = "tienda" | "distribuidora" | "restaurante" | "servicios" | "fabrica" | "otro";
+
+/** Illustrative scenario a business type maps to (simulator day, test order, module examples). */
+export type ScenarioId = "distribuidora" | "tienda" | "restaurante" | "servicios" | "fabrica";

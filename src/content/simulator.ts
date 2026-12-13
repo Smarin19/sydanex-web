@@ -1,4 +1,4 @@
-import type { ModuleId } from "./types";
+import type { ModuleId, ScenarioId } from "./types";
 
 /**
  * "Mira el cambio": one illustrative business day, told twice. Numbers are invented for the example
@@ -58,8 +58,32 @@ export const simEvents: readonly SimEvent[] = [
 
 export type SimTotals = { response: number | null; lost: number; hours: number; sales: number };
 
-export function simTotals(fired: readonly SimEventId[], world: "before" | "after"): SimTotals {
-  const deltas = simEvents.filter((e) => fired.includes(e.id)).map((e) => e[world]);
+/**
+ * Example sales per scenario: [order of the morning, sale saved by answering on time]. The morning
+ * order is the only sale "sin sistema" still records (in the notebook, at closing time).
+ */
+export const scenarioSales: Record<ScenarioId, readonly [number, number]> = {
+  distribuidora: [480000, 320000],
+  tienda: [189000, 142000],
+  restaurante: [72000, 180000],
+  servicios: [150000, 450000],
+  fabrica: [1200000, 880000],
+};
+
+function salesFor(e: SimEvent, world: "before" | "after", scenario: ScenarioId): number {
+  const [order, saved] = scenarioSales[scenario];
+  if (world === "after") return e.id === "pedido" ? order : e.id === "stock" ? saved : 0;
+  return e.id === "cierre" ? order : 0;
+}
+
+export function simTotals(
+  fired: readonly SimEventId[],
+  world: "before" | "after",
+  scenario: ScenarioId = "distribuidora",
+): SimTotals {
+  const deltas = simEvents
+    .filter((e) => fired.includes(e.id))
+    .map((e) => ({ ...e[world], sales: salesFor(e, world, scenario) }));
   const responses = deltas.flatMap((d) => (d.response === undefined ? [] : [d.response]));
   return {
     response: responses.length ? Math.round(responses.reduce((a, b) => a + b, 0) / responses.length) : null,

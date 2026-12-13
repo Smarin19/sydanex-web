@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { List, WhatsappLogo, X } from "@phosphor-icons/react";
 import { copy, fmt } from "@/content";
-import { useActivity, useDemoModules } from "@/lib/stores";
+import { useActivity, useChapter, useDemoModules } from "@/lib/stores";
+import { ChapterStrip } from "@/components/journey/ChapterNav";
 import { Logo } from "@/components/brand/Logo";
 import { BookingButton } from "@/components/booking/BookingButton";
 import { withBase } from "@/lib/base-path";
@@ -119,6 +120,8 @@ export function Header({ home = true }: Props) {
           </div>
         </div>
 
+        {home && <ChapterStrip visible={solid && !open} />}
+
         <div
           id="menu-movil"
           ref={panel}
@@ -151,8 +154,18 @@ export function Header({ home = true }: Props) {
 function useStatus() {
   const activity = useActivity();
   const [mods] = useDemoModules();
+  const chapter = useChapter();
+  const last = copy.journey.chapters.length - 1;
   const count = mods.length === 1 ? copy.status.oneModule : fmt(copy.status.modules, { n: mods.length });
-  const text = activity ?? (mods.length > 0 ? `${copy.status.ready} · ${count}` : copy.status.ready);
+  const resting =
+    chapter >= last
+      ? copy.journey.arrived
+      : chapter >= 1
+        ? fmt(copy.journey.following, { n: chapter + 1 })
+        : mods.length > 0
+          ? `${copy.status.ready} · ${count}`
+          : copy.status.ready;
+  const text = activity ?? resting;
   return { text, busy: activity !== null, built: mods.length > 0 };
 }
 

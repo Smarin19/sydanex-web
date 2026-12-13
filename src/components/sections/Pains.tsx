@@ -1,4 +1,6 @@
 import { copy } from "@/content";
+import { ScenarioText } from "@/components/journey/ScenarioText";
+import { RevealHeading } from "@/components/ui/RevealHeading";
 
 /**
  * "¿Te suena?": the one light section. Squared notebook paper, because this is where the chaos lives
@@ -8,6 +10,7 @@ export function Pains() {
   const p = copy.pains;
   return (
     <section
+      id="dolores"
       aria-labelledby="dolores-title"
       data-theme="paper"
       className="paper-grid section relative overflow-hidden text-ink"
@@ -15,10 +18,12 @@ export function Pains() {
       <div className="container-page grid gap-12 md:grid-cols-12 md:gap-8">
         <div className="md:col-span-5">
           <div className="md:sticky md:top-[calc(var(--header-h)+3rem)]">
-            <h2 id="dolores-title" className="display-wide text-step-5 font-[700] tracking-[-0.03em] text-ink">
+            <RevealHeading id="dolores-title" className="display-wide text-step-5 font-[700] tracking-[-0.03em] text-ink">
               {p.title}
-            </h2>
-            <p className="mt-5 max-w-[24rem] text-step-1 text-ink-muted">{p.intro}</p>
+            </RevealHeading>
+            <p className="mt-5 max-w-[24rem] text-step-1 text-ink-muted">
+              <ScenarioText field="painsIntro" fallback={p.intro} />
+            </p>
           </div>
         </div>
         <ul className="md:col-span-7 md:pt-3">

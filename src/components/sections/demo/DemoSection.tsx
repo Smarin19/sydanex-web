@@ -1,5 +1,7 @@
 import { copy } from "@/content";
-import { DaySimulator } from "./DaySimulator";
+import { BusinessSwitch } from "@/components/journey/BusinessPicker";
+import { ScenarioText } from "@/components/journey/ScenarioText";
+import { ScenarioDay } from "./DaySimulator";
 
 export function DemoSection() {
   const d = copy.demo;
@@ -8,12 +10,15 @@ export function DemoSection() {
       <div className="container-page">
         <div className="max-w-[46rem]">
           <h2 id="demo-title" className="display-wide text-step-4 font-[680] tracking-[-0.02em]">
-            {d.title}
+            <ScenarioText template="demoTitle" fallback={d.title} />
           </h2>
-          <p className="mt-5 max-w-[40rem] text-step-1 text-muted">{d.intro}</p>
+          <p className="mt-5 max-w-[40rem] text-step-1 text-muted">
+            <ScenarioText template="demoIntro" fallback={d.intro} />
+          </p>
+          <BusinessSwitch className="mt-4" />
         </div>
         <div className="mt-10 md:mt-14">
-          <DaySimulator />
+          <ScenarioDay />
         </div>
       </div>
     </section>

@@ -1,7 +1,9 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { ModuleId, PainId } from "@/content/types";
+import type { BusinessId, ModuleId, PainId, ScenarioId } from "@/content/types";
+import { businessCopy, businessOrder, scenarios } from "@/content/business";
+import type { SimEventId } from "@/content/simulator";
 
 /**
  * Tiny external stores (no provider needed) shared by distant sections:
@@ -82,4 +84,85 @@ export function useMotionPaused(): [boolean, (v: boolean) => void] {
     motionPausedStore.get,
   );
   return [value, motionPausedStore.set];
+}
+
+/* ── Journey ("recorrido"): business type, chapter and the meaningful things the visitor did ── */
+
+const BUSINESS_KEY = "sx-business";
+
+function readBusiness(): BusinessId | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const v = sessionStorage.getItem(BUSINESS_KEY);
+    return v && (businessOrder as readonly string[]).includes(v) ? (v as BusinessId) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Answer to "¿Qué tipo de negocio tienes?". Null = unanswered (default distribuidora example). */
+export const businessStore = createStore<BusinessId | null>(readBusiness());
+
+export function setBusiness(id: BusinessId | null) {
+  businessStore.set(id);
+  try {
+    if (id) sessionStorage.setItem(BUSINESS_KEY, id);
+    else sessionStorage.removeItem(BUSINESS_KEY);
+  } catch {
+    /* private mode: React state is enough */
+  }
+}
+
+const serverNull = () => null;
+export function useBusiness(): BusinessId | null {
+  return useSyncExternalStore(businessStore.subscribe, businessStore.get, serverNull);
+}
+
+/** Scenario copy for the current answer (the distribuidora example while unanswered). */
+export function useScenario() {
+  const business = useBusiness();
+  const scenarioId: ScenarioId = business ? businessCopy.items[business].scenario : "distribuidora";
+  return { business, scenarioId, scenario: scenarios[scenarioId] };
+}
+
+export type Journey = {
+  /** The visitor picked a pain chip (in "Arma tu sistema" or the booking flow). */
+  painPicked: boolean;
+  /** "Probar mi sistema" ran at least once. */
+  tested: boolean;
+  /** Moments of the simulated day the visitor watched. */
+  day: readonly SimEventId[];
+};
+
+export const journeyStore = createStore<Journey>({ painPicked: false, tested: false, day: [] });
+
+export function noteJourney(patch: Partial<Journey>) {
+  const cur = journeyStore.get();
+  const day = patch.day ? [...new Set([...cur.day, ...patch.day])] : cur.day;
+  const next = { ...cur, ...patch, day };
+  if (next.painPicked !== cur.painPicked || next.tested !== cur.tested || day.length !== cur.day.length) {
+    journeyStore.set(next);
+  }
+}
+
+export function useJourney(): Journey {
+  return useSyncExternalStore(journeyStore.subscribe, journeyStore.get, journeyStore.get);
+}
+
+/** Index of the chapter currently on screen (0-based), written by the thread. */
+export const chapterStore = createStore<number>(0);
+
+export function useChapter(): number {
+  return useSyncExternalStore(chapterStore.subscribe, chapterStore.get, chapterStore.get);
+}
+
+/** A light tap on supporting phones only (coarse pointer); never on desktop. */
+export function haptic() {
+  try {
+    if (typeof navigator !== "undefined" && "vibrate" in navigator && window.matchMedia("(pointer: coarse)").matches) {
+      navigator.vibrate(8);
+    }
+  } catch {
+    /* unsupported */
+  }
 }
