@@ -1,7 +1,6 @@
 import { LightWave } from "@/components/backdrop/Backdrop";
-import { Clients } from "@/components/sections/Clients";
 import { StickyBookingBar } from "@/components/booking/StickyBookingBar";
-import { Commitments } from "@/components/sections/Commitments";
+import { Clients } from "@/components/sections/Clients";
 import { Comparison } from "@/components/sections/Comparison";
 import { Contact } from "@/components/sections/contact/Contact";
 import { DemoSection } from "@/components/sections/demo/DemoSection";
@@ -10,18 +9,20 @@ import { Footer } from "@/components/sections/Footer";
 import { Founders } from "@/components/sections/Founders";
 import { Header } from "@/components/sections/Header";
 import { Hero } from "@/components/sections/hero/Hero";
+import { HowWeWork } from "@/components/sections/HowWeWork";
 import { JsonLd } from "@/components/sections/JsonLd";
-import { Pains } from "@/components/sections/Pains";
 import { Preloader } from "@/components/sections/Preloader";
-import { Pricing } from "@/components/sections/Pricing";
-import { Process } from "@/components/sections/Process";
-import { Projects } from "@/components/sections/Projects";
-import { StackSecurity } from "@/components/sections/StackSecurity";
-import { LiveSystem } from "@/components/sections/system/LiveSystem";
+import { PainsSystem } from "@/components/sections/system/PainsSystem";
 import { copy } from "@/content";
 import { ChapterIndex } from "@/components/journey/ChapterNav";
 import { Thread } from "@/components/journey/Thread";
 
+/**
+ * One job per section (references/research/05, "conviction ladder"), as the founders adjusted it
+ * on 2026-12-18: the first screen, the client logos band, recognition (pains + module map), proof
+ * by showing (the day demo and its second act, "Antes, y con SYDANEX"), risk removal, the people,
+ * objections, action.
+ */
 export default function HomePage() {
   return (
     <>
@@ -29,18 +30,12 @@ export default function HomePage() {
       <Header />
       <main id="contenido" tabIndex={-1} className="relative outline-none">
         <Hero />
-        <LightWave />
         <Clients />
-        <Pains />
-        <LiveSystem />
+        <PainsSystem />
         <DemoSection />
-        <Projects />
-        <Process />
-        <Founders />
-        <Commitments />
-        <Pricing />
-        <StackSecurity />
         <Comparison />
+        <HowWeWork />
+        <Founders />
         <Faq />
         <LightWave flip tone="violet" />
         <Contact />

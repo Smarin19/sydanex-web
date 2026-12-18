@@ -2,6 +2,7 @@ import { copy } from "@/content";
 import { BusinessSwitch } from "@/components/journey/BusinessPicker";
 import { ScenarioText } from "@/components/journey/ScenarioText";
 import { ScenarioDay } from "./DaySimulator";
+import { DeviceFrame } from "./DeviceFrame";
 import { RevealHeading } from "@/components/ui/RevealHeading";
 
 export function DemoSection() {
@@ -19,7 +20,9 @@ export function DemoSection() {
           <BusinessSwitch className="mt-4" />
         </div>
         <div className="mt-10 md:mt-14">
-          <ScenarioDay />
+          <DeviceFrame>
+            <ScenarioDay />
+          </DeviceFrame>
         </div>
       </div>
     </section>

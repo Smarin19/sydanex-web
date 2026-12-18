@@ -4,14 +4,15 @@ import { useRef, type ReactNode } from "react";
 import { motion, useMotionValue, useSpring } from "motion/react";
 import { useFinePointer, useReducedMotion } from "@/lib/use-media";
 import { spring } from "@/lib/motion";
+import { cn } from "@/lib/cn";
 
-type Props = { children: ReactNode };
+type Props = { children: ReactNode; className?: string };
 
 /**
  * Wraps the primary CTA with a subtle magnetic pull toward the cursor. Desktop pointers only, off with
  * reduced motion. The pull lives on a wrapper so the button keeps its :active press scale.
  */
-export function Magnetic({ children }: Props) {
+export function Magnetic({ children, className }: Props) {
   const wrap = useRef<HTMLSpanElement>(null);
   const x = useMotionValue(0);
   const y = useMotionValue(0);
@@ -24,7 +25,7 @@ export function Magnetic({ children }: Props) {
   return (
     <motion.span
       ref={wrap}
-      className="-m-3 inline-flex p-3"
+      className={cn("-m-3 inline-flex p-3", className)}
       style={enabled ? { x: sx, y: sy } : undefined}
       onPointerMove={(e) => {
         if (!enabled || !wrap.current) return;

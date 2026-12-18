@@ -21,6 +21,21 @@ const updated = new Intl.DateTimeFormat("es-CO", {
   timeZone: "UTC",
 }).format(new Date(`${site.privacyUpdated}T12:00:00Z`));
 
+/** A section body with the support inbox rendered as a mailto link wherever {email} appears. */
+function Body({ text }: { text: string }) {
+  const parts = text.split("{email}");
+  return parts.map((part, i) => (
+    <span key={i}>
+      {fmt(part, { date: updated })}
+      {i < parts.length - 1 && (
+        <a href={`mailto:${site.contact.email}`} className="link-quiet font-medium text-fg">
+          {site.contact.email}
+        </a>
+      )}
+    </span>
+  ));
+}
+
 export default function PrivacyPage() {
   const vars = { email: site.contact.email, date: updated };
   return (
@@ -39,7 +54,9 @@ export default function PrivacyPage() {
               {p.sections.map((section) => (
                 <section key={section.title}>
                   <h2 className="text-step-1 text-fg">{section.title}</h2>
-                  <p className="mt-3 text-step-0 leading-relaxed text-muted">{fmt(section.body, vars)}</p>
+                  <p className="mt-3 text-step-0 leading-relaxed text-muted">
+                    <Body text={section.body} />
+                  </p>
                 </section>
               ))}
             </div>

@@ -1,6 +1,6 @@
 # SYDANEX Tech Group website
 
-Marketing site for SYDANEX Tech Group, a two-founder studio in Palmira, Valle del Cauca (Colombia)
+Marketing site for SYDANEX Tech Group, a two-founder studio in Cali, Valle del Cauca (Colombia)
 that builds custom software for SMEs: CRM, inventory, finance, lead capture and WhatsApp automation.
 
 Concept: **"Del caos al sistema"**. A particle field in the hero starts as scattered chaos and

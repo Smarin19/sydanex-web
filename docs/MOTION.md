@@ -142,3 +142,14 @@ GSAP no longer uses look-alike `expo.out` or `power2` curves. Scrubbed tweens us
   with the business type, so it can't be split into lines).
 - The simulator's own internal motion (pile, pings, flow dots) keeps its sequencing. Only its tokens
   changed.
+
+## 6. Restructure notes (2026-12-18)
+
+- **Preloader**: 520 to 780 ms, once per session, skippable (click, key), never hides the H1 from LCP; the sparkle stays.
+- **Hero**: no SplitText headline reveal (the H1 paints immediately). Scroll exit: the hero visual (particles, official S, caption) fades, scales to 0.94 and blurs slightly, scrubbed and reversible; on phones the copy steps aside first so the S assembles mid-screen and the "Del caos al sistema" caption sits under it.
+- **Backdrop**: fades in over 1.8 s, settles to stillness by 5.4 s (WCAG 2.2.2), then sleeps and redraws only for scroll, pointer and chapter waves. Dimmer (0.45) behind text-heavy sections. Static with reduced motion.
+- **Light waves**: scroll-linked (`animation-timeline: view()`), no infinite drift.
+- **Module map cable**: every edge carries a travelling light (core, halo, comet tail; cyan to blue to violet), staggered with negative delays; edges of the focused module run faster and flow out of it. A pulse reaching a node fires a short ring and three glints, timed from the curve geometry (under 1 flash per second per node, WCAG 2.3.1). Runs only on screen, pauses with "Pausar movimiento"; reduced motion shows a static glowing cable. Tiles float 28px above the plane, which leans with the scroll (view timeline on a registered `--scroll-rx`) and a fine pointer.
+- **Comparison**: each row turns when it reaches 64% of the viewport and turns back on scroll up (ScrollTrigger callbacks, CSS transitions). Wide: "Antes" recedes (rotateY 18deg, back 36px), the arrow line fills, "Con SYDANEX" swings forward from -34deg and lights. Phones: the card flips on Y. The side cable lights down to the last turned row; the last one fires the thread hint toward "Cómo trabajamos".
+- **Demo panel**: tilts into place on scroll entry (ends flat), the glass plate behind it follows a fine pointer a few pixels; phones flat.
+- **Client marquee**: 46 s per set, linear, translate exactly one set (-25% of a 4-set track).

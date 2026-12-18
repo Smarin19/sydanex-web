@@ -16,7 +16,7 @@ export const site = {
   url: (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, ""),
   locale: "es-CO",
   location: {
-    city: "Palmira",
+    city: "Cali",
     region: "Valle del Cauca",
     country: "Colombia",
     countryCode: "CO",
@@ -24,19 +24,21 @@ export const site = {
   contact: {
     // WhatsApp Business number (digits only, with country code). Confirmed by founders 2026-12-12.
     whatsapp: "573156223218",
-    // TODO(founders): real inbox, ideally on the company domain.
-    email: "hola@sydanex.com",
+    // Support inbox (contact section, footer, data policy, JSON-LD). Confirmed by founders 2026-12-18.
+    email: "sydanextechgroup@gmail.com",
     /**
-     * Flip to true once `whatsapp` and `email` above are real.
-     * While false they stay out of the structured data (JSON-LD) that search engines read.
+     * True once `whatsapp` and `email` above are real (both confirmed). While false they stay out of
+     * the structured data (JSON-LD) that search engines read.
      */
-    confirmed: false,
+    confirmed: true,
   },
   /**
    * TODO(founders): a reply time the team can ALWAYS keep. Rendered in the copy as
    * "Te respondemos en {responseTime}".
    */
   responseTime: "menos de 24 horas hábiles",
+  /** First reply on WhatsApp. Confirmed by the founders 2026-12-18 ("Te respondemos por WhatsApp en ..."). */
+  whatsappReply: "menos de 1 minuto",
   pricing: {
     /**
      * TODO(founders): "desde" prices per solution. While this list is empty the site says the exact

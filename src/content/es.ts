@@ -17,7 +17,7 @@ export const es = {
   meta: {
     title: "SYDANEX Tech Group | Software a la medida para pymes",
     description:
-      "CRM, inventario, finanzas y WhatsApp conectados en un sistema hecho a la medida de tu pyme. Primero ves la demo con tus procesos, después decides. Desde Palmira, Valle del Cauca.",
+      "CRM, inventario, finanzas y WhatsApp conectados en un sistema hecho a la medida de tu pyme. Primero ves la demo con tus procesos, después decides. Desde Cali, Valle del Cauca.",
     ogAlt: "SYDANEX Tech Group: primero ves tu sistema funcionando, después decides.",
   },
 
@@ -55,10 +55,10 @@ export const es = {
 
   nav: {
     items: [
-      { label: "Soluciones", href: "#sistema" },
-      { label: "Cómo trabajamos", href: "#proceso" },
+      { label: "Soluciones", href: "#dolores" },
       { label: "Demo", href: "#demo" },
-      { label: "Nosotros", href: "#nosotros" },
+      { label: "Cómo trabajamos", href: "#proceso" },
+      { label: "Equipo", href: "#nosotros" },
       { label: "Contacto", href: "#contacto" },
     ],
     whatsapp: "Escríbenos por WhatsApp",
@@ -69,11 +69,29 @@ export const es = {
   },
 
   hero: {
+    /** What and for whom, then where: the first trust marker above the headline. */
+    eyebrow: "Software a la medida para pymes",
+    location: "Cali, Valle del Cauca",
     /** Two sentences, rendered on separate lines; the second one is quieter. */
     titleLines: ["Primero ves tu sistema funcionando.", "Después decides."],
     subtitle:
-      "Sistemas a la medida para pymes: CRM, inventario, finanzas y WhatsApp. Ves la demo con tus procesos antes de invertir.",
+      "Diseñamos y construimos tu CRM, inventario, finanzas y WhatsApp en un solo sistema, a la medida de tu operación.",
+    /** The one primary action of the first screen: the booking flow, which ends in WhatsApp. */
+    cta: "Agendar cita por WhatsApp",
+    /** Under the CTA. Reply time confirmed by the founders (site.whatsappReply). */
+    microcopy: "Te respondemos por WhatsApp en {whatsappReply}.",
     secondaryCta: "Mira cómo funciona",
+    /**
+     * Key points: only promises already made in "Cómo trabajamos" (commitments, pricing, process).
+     * Three on phones; the fourth joins on wide screens.
+     */
+    pointsLabel: "Lo que siempre se cumple",
+    points: [
+      "Ves la demo antes de pagar.",
+      "Pagas por fases, nunca todo por adelantado.",
+      "El código y los datos son tuyos.",
+      "El diagnóstico no tiene costo.",
+    ],
     ordered: "Del caos al sistema.",
     canvasLabel:
       "Animación: puntos dispersos que, al bajar por la página, se ordenan y forman el símbolo de SYDANEX.",
@@ -87,22 +105,28 @@ export const es = {
   },
 
   clients: {
-    title: "Estos espacios son para nuestros primeros clientes.",
-    placeholder: "Tu empresa aquí",
+    /** Truthful label: these companies worked with the team. No metrics, no testimonials. */
+    title: "Han confiado en nuestro equipo",
     pause: "Pausar logos",
     play: "Mover logos",
   },
 
+  /** "¿Te suena?" merged with the module map: tap a pain, see the module that solves it. */
   pains: {
     title: "¿Te suena?",
     intro: "Así se ve una empresa que funciona con cuaderno, Excel y WhatsApp.",
+    legend: "Toca lo que te pasa y mira qué parte del sistema lo resuelve.",
     items: [
-      { title: "El inventario no cuadra.", detail: "Lo cuentas a mano a fin de mes y siempre falta algo." },
-      { title: "Los clientes se pierden en el WhatsApp de alguien.", detail: "Nadie sabe quién respondió ni qué se cotizó." },
-      { title: "Sabes cuánto vendiste, pero no cuánto ganaste.", detail: "Los números viven en tres archivos de Excel distintos." },
-      { title: "Todo depende de que alguien se acuerde.", detail: "Cobros, seguimientos y pedidos, a pura memoria." },
-      { title: "Cada semana armas el mismo reporte.", detail: "Copiar, pegar, revisar y volver a enviar." },
-    ],
+      { key: "inventario", pain: "inventario", module: "inventario", title: "El inventario no cuadra.", detail: "Lo cuentas a mano a fin de mes y siempre falta algo." },
+      { key: "whatsapp", pain: "whatsapp", module: "whatsapp", title: "Los clientes se pierden en el WhatsApp de alguien.", detail: "Nadie sabe quién respondió ni qué se cotizó." },
+      { key: "utilidad", pain: "excel", module: "finanzas", title: "Sabes cuánto vendiste, pero no cuánto ganaste.", detail: "Los números viven en tres archivos de Excel distintos." },
+      { key: "memoria", pain: "manual", module: "automatizaciones", title: "Todo depende de que alguien se acuerde.", detail: "Cobros, seguimientos y pedidos, a pura memoria." },
+      { key: "reporte", pain: "excel", module: "reportes", title: "Cada semana armas el mismo reporte.", detail: "Copiar, pegar, revisar y volver a enviar." },
+    ] satisfies readonly { key: string; pain: PainId; module: ModuleId; title: string; detail: string }[],
+    all: "Ver el sistema completo",
+    solves: "Lo resuelve",
+    connects: "Se conecta con",
+    empty: "Toca uno de estos dolores y aquí aparece el módulo que lo resuelve.",
     closing: ["No necesitas otro Excel.", "Necesitas un sistema hecho para cómo trabajas."],
   },
 
@@ -339,18 +363,35 @@ export const es = {
       note: "Cifras ilustrativas para mostrar el cambio, no resultados medidos.",
       lead: "En el diagnóstico armamos este mismo ejercicio con los números de tu empresa.",
     },
+    /** "Antes, y con SYDANEX", folded into the demo. On phones it follows the demo's world switch. */
+    compare: {
+      title: "Antes, y con SYDANEX.",
+      intro: "Los mismos procesos que tienes hoy, ordenados en un sistema. Sin promesas de porcentajes: así cambia el trabajo diario.",
+      columns: { aspect: "Proceso", before: "Antes", after: "Con SYDANEX" },
+      rows: [
+        { aspect: "Clientes y pedidos", before: "En el WhatsApp de quien atendió.", after: "En un CRM, con responsable y etapa." },
+        { aspect: "Inventario", before: "Se cuenta a mano a fin de mes.", after: "Se descuenta con cada venta, por bodega." },
+        { aspect: "Números del mes", before: "Tres archivos de Excel que no cuadran.", after: "Un reporte listo, sin copiar y pegar." },
+        { aspect: "Cobros y seguimientos", before: "Dependen de que alguien se acuerde.", after: "Recordatorios automáticos, con registro." },
+        { aspect: "Si alguien falta", before: "Nadie sabe en qué quedó cada cliente.", after: "El historial queda en el sistema." },
+        { aspect: "Cuando creces", before: "Otro Excel y otro grupo de WhatsApp.", after: "Un módulo nuevo que se conecta a lo que ya tienes." },
+      ],
+      source: "Comparación cualitativa. No son métricas medidas.",
+      /** Second act of the demo, its own block. Each row turns from "Antes" to "Con SYDANEX" on scroll. */
+      headline: "Así cambia tu día a día con SYDANEX.",
+      sub: "Los mismos procesos que ya tienes, antes y después de tener un sistema.",
+      hint: "Toca una fila para ver el antes y el después.",
+      flip: "Ver {aspect} con SYDANEX",
+      unflip: "Ver {aspect} como era antes",
+    },
   },
 
-  projects: {
-    title: "Proyectos en los que ha participado nuestro equipo.",
-    intro:
-      "Plataformas y automatizaciones de punta a punta para empresas de otros países. Es experiencia previa del equipo: el detalle de cada proyecto depende de lo que cada cliente autorice publicar.",
-    pending: "Sector y país por confirmar",
-    source: "Experiencia del equipo, no clientes de SYDANEX Tech Group.",
-  },
-
+  /** "Cómo trabajamos": process, pricing and commitments in one section. */
   process: {
+    nav: "Cómo trabajamos",
     title: "Sabes qué recibes, cuándo y cuánto cuesta en cada paso.",
+    stepsLabel: "Los cuatro pasos",
+    swipeHint: "Desliza para ver los cuatro pasos",
     timeLabel: "Tiempo",
     deliverableLabel: "Recibes",
     steps: [
@@ -383,35 +424,37 @@ export const es = {
 
   founders: {
     title: "Hablas directamente con quienes construyen tu sistema.",
+    /** The co-founders each lead a department (founders, 2026-12-18). No headcount is claimed. */
     intro:
-      "Somos un equipo de dos en Palmira, Valle del Cauca. Quien te escucha en el diagnóstico es quien construye tu sistema y quien te acompaña después de la entrega.",
+      "SYDANEX nace en Cali, Valle del Cauca, y la dirigen sus dos cofundadores. Quien te escucha en el diagnóstico es quien lidera la construcción de tu sistema y quien te acompaña después de la entrega.",
     photoPending: "Foto de {name} pendiente",
     photoAlt: "Retrato de {name}",
     card: {
       flip: "Dar la vuelta",
       flipLabel: "Dar la vuelta a la carta de {name}",
+      leads: "Dirige",
       city: "Ciudad",
-      whatsapp: "WhatsApp",
       work: "En SYDANEX",
       bio: "Trayectoria",
-      write: "WhatsApp",
-      writeLabel: "Escribirle a {name} por WhatsApp",
-      message: "Hola {name}, vi la página de SYDANEX y quiero hablar de mi negocio.",
     },
     people: [
       {
         key: "santiago",
         name: "Santiago Marín",
-        role: "Desarrollo de software, sistemas y automatizaciones",
+        role: "Cofundador · CEO",
+        department: "Dirección de Tecnología",
+        areas: "Desarrollo de software, sistemas y automatizaciones",
         bio: "Desarrollador de software con más de 4 años diseñando sistemas y automatizaciones para empresas.",
-        work: "Lidera la arquitectura y el desarrollo de cada proyecto, y es quien te presenta la demo con tus procesos.",
+        work: "Desde la Dirección de Tecnología lideramos la arquitectura y el desarrollo de cada sistema, y te presentamos la demo con tus procesos.",
       },
       {
         key: "daniel",
         name: "Daniel Borrero",
-        role: "Producción audiovisual, contenido y campañas",
+        role: "Cofundador · CEO",
+        department: "Dirección de Marca y Crecimiento",
+        areas: "Producción audiovisual, contenido y campañas",
         bio: "Creador audiovisual con 4 años en comunicación visual y producción de contenido. Ha hecho videos comerciales, contenido para redes, campañas publicitarias y estrategias visuales para empresas, marcas y emprendimientos.",
-        work: "Lidera la imagen y la comunicación: que tu negocio se vea profesional y que tus clientes te encuentren.",
+        work: "Desde la Dirección de Marca y Crecimiento lideramos la imagen y la comunicación: que tu negocio se vea profesional y que tus clientes te encuentren.",
       },
     ] as const,
   },
@@ -422,7 +465,7 @@ export const es = {
       { title: "El código y los datos son tuyos.", body: "Si un día decides irte, te llevas todo. Sin amarres." },
       { title: "Ves la demo antes de pagar.", body: "Decides con el sistema funcionando, no con una presentación." },
       { title: "Entregamos por fases.", body: "Cada fase tiene alcance, fecha y precio acordados antes de empezar." },
-      { title: "Te respondemos en {responseTime}.", body: "Escríbenos por WhatsApp y te contesta una persona del equipo." },
+      { title: "Te respondemos por WhatsApp en {whatsappReply}.", body: "Escríbenos y te contesta una persona del equipo." },
     ],
   },
 
@@ -453,37 +496,6 @@ export const es = {
     ],
   },
 
-  comparison: {
-    title: "Antes, y con SYDANEX.",
-    intro: "Los mismos procesos que tienes hoy, ordenados en un sistema. Sin promesas de porcentajes: así cambia el trabajo diario.",
-    columns: { aspect: "Tu operación", before: "Antes", after: "Con SYDANEX" },
-    rows: [
-      { aspect: "Clientes y pedidos", before: "En el WhatsApp de quien atendió.", after: "En un CRM, con responsable y etapa." },
-      { aspect: "Inventario", before: "Se cuenta a mano a fin de mes.", after: "Se descuenta con cada venta, por bodega." },
-      { aspect: "Números del mes", before: "Tres archivos de Excel que no cuadran.", after: "Un reporte listo, sin copiar y pegar." },
-      { aspect: "Cobros y seguimientos", before: "Dependen de que alguien se acuerde.", after: "Recordatorios automáticos, con registro." },
-      { aspect: "Si alguien falta", before: "Nadie sabe en qué quedó cada cliente.", after: "El historial queda en el sistema." },
-      { aspect: "Cuando creces", before: "Otro Excel y otro grupo de WhatsApp.", after: "Un módulo nuevo que se conecta a lo que ya tienes." },
-    ],
-    source: "Comparación cualitativa. No son métricas medidas.",
-  },
-
-  stack: {
-    title: "Con qué construimos y cómo cuidamos tus datos.",
-    toolsTitle: "Construimos con",
-    toolsNote: "Herramientas, no clientes.",
-    // TODO(founders): confirm the stack you actually use.
-    tools: ["TypeScript", "React", "Next.js", "Node.js", "PostgreSQL", "API oficial de WhatsApp Business"],
-    securityTitle: "Seguridad",
-    security: [
-      // TODO(founders): confirm backup frequency.
-      { key: "backups", title: "Copias de seguridad diarias", body: "Un error no borra tu operación." },
-      { key: "roles", title: "Roles y permisos", body: "Cada persona ve y edita solo lo que le corresponde." },
-      { key: "https", title: "Conexión cifrada", body: "Todo viaja por HTTPS." },
-      { key: "law", title: "Ley 1581 de 2012", body: "Tratamos los datos personales según la ley colombiana." },
-    ] as const,
-  },
-
   faq: {
     title: "Preguntas frecuentes",
     items: [
@@ -512,12 +524,18 @@ export const es = {
         a: "Sí. Trabajamos con la plataforma oficial de WhatsApp Business, así tu número no corre riesgo de bloqueo.",
       },
       {
+        // TODO(founders): confirm the backup frequency before saying "diarias".
         q: "¿Mis datos están seguros?",
-        a: "Usamos conexión cifrada, copias de seguridad y permisos por usuario. Tratamos los datos personales según la Ley 1581 de 2012.",
+        a: "Todo viaja cifrado por HTTPS, hacemos copias de seguridad para que un error no borre tu operación y cada persona ve y edita solo lo que le corresponde, con roles y permisos. Tratamos los datos personales según la Ley 1581 de 2012.",
       },
       {
-        q: "¿Solo trabajan en Palmira?",
-        a: "Estamos en Palmira, Valle del Cauca, pero trabajamos por videollamada con empresas de cualquier ciudad.",
+        // TODO(founders): confirm the stack you actually use.
+        q: "¿Con qué tecnología lo construyen?",
+        a: "Con TypeScript, React, Next.js, Node.js y PostgreSQL, y con la API oficial de WhatsApp Business para los mensajes.",
+      },
+      {
+        q: "¿Solo trabajan en Cali?",
+        a: "Estamos en Cali, Valle del Cauca, pero trabajamos por videollamada con empresas de cualquier ciudad.",
       },
       {
         q: "¿Qué pasa después de la entrega?",
@@ -529,6 +547,7 @@ export const es = {
   contact: {
     title: "Cuéntanos qué te está frenando.",
     intro: "Agenda un diagnóstico sin costo. Son dos pasos y toma menos de un minuto.",
+    email: "¿Prefieres escribirnos un correo?",
   },
 
   /** Short booking flow. Header, hero, sticky bar, module panels and the final section all open it. */
@@ -588,16 +607,17 @@ export const es = {
   /** "Sigue un pedido de principio a fin": chapters, the thread and the payoff before booking. */
   journey: {
     navLabel: "Capítulos",
-    thread: "Sigue un pedido de principio a fin",
     chapter: "Capítulo {n} de {total}",
     following: "Siguiendo tu pedido · capítulo {n}",
     arrived: "Tu pedido llegó · listo para la demo",
+    /** One chapter per section (the client logos live inside the first screen). */
     chapters: [
-      { id: "inicio", label: "El caos" },
+      { id: "inicio", label: "Inicio" },
       { id: "dolores", label: "Dónde duele" },
-      { id: "sistema", label: "Tu sistema" },
       { id: "demo", label: "El cambio" },
-      { id: "proyectos", label: "Quiénes somos" },
+      { id: "proceso", label: "Cómo trabajamos" },
+      { id: "nosotros", label: "Equipo" },
+      { id: "preguntas", label: "Preguntas" },
       { id: "contacto", label: "Agenda" },
     ],
     payoff: {
@@ -618,7 +638,7 @@ export const es = {
 
   footer: {
     tagline: "Software a la medida para pymes.",
-    location: "Palmira, Valle del Cauca, Colombia",
+    location: "Cali, Valle del Cauca, Colombia",
     contactTitle: "Contacto",
     sectionsTitle: "Sitio",
     privacy: "Política de tratamiento de datos",
@@ -632,7 +652,7 @@ export const es = {
     sections: [
       {
         title: "Responsable",
-        body: "SYDANEX Tech Group, con domicilio en Palmira, Valle del Cauca, Colombia. Contacto: {email}.",
+        body: "SYDANEX Tech Group, con domicilio en Cali, Valle del Cauca, Colombia. Contacto: {email}.",
       },
       {
         title: "Qué datos recogemos",

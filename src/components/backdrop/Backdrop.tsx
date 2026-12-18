@@ -15,6 +15,9 @@ import { motionPausedStore } from "@/lib/stores";
  *   nearest constellation lights edge by edge from the node closest to that dot.
  * - Dimmer behind text-heavy sections; paused when the tab is hidden or motion is paused;
  *   reduced motion draws one static frame. DPR capped at 2, fewer nodes on phones.
+ * - Breathes, never performs (research 05): the first frame is static, the drift and twinkle fade in
+ *   over 1.8s, then settle to stillness by 5.4s (WCAG 2.2.2). After that the loop sleeps and only
+ *   redraws for the visitor's own scroll and pointer, and for a chapter's constellation wave.
  */
 
 type Star = { x: number; y: number; r: number; a: number; tw: number; ph: number; depth: number };
@@ -30,8 +33,24 @@ type Cluster = {
   fy: number;
 };
 
-const DIM_IDS = ["comparacion", "precios", "preguntas", "contacto"];
+/** Dense sections: the background goes very faint behind them (full strength only in hero and contact). */
+const DIM_IDS = ["dolores", "demo", "proceso", "preguntas"];
 const FIRE_MS = 2200;
+/** Ambient motion envelope (ms from mount): fade in, hold, settle to still. */
+const FADE_IN = 1800;
+const SETTLE_AT = 4200;
+const SETTLED = 5400;
+
+function envelope(t: number): number {
+  if (t <= 0) return 0;
+  if (t < FADE_IN) return 1 - (1 - t / FADE_IN) ** 3;
+  if (t < SETTLE_AT) return 1;
+  if (t < SETTLED) {
+    const k = (t - SETTLE_AT) / (SETTLED - SETTLE_AT);
+    return 1 - k * k * (3 - 2 * k);
+  }
+  return 0;
+}
 
 function mulberry(seed: number) {
   let s = seed >>> 0;
@@ -88,14 +107,14 @@ export function Backdrop() {
       const rand = mulberry(20261218);
       const area = W * H;
       const mobile = W < 768;
-      const nClusters = Math.max(5, Math.min(14, Math.round(area / (mobile ? 70000 : 110000))));
-      const nStars = Math.round(area / (mobile ? 9000 : 11000));
+      const nClusters = Math.max(6, Math.min(16, Math.round(area / (mobile ? 60000 : 92000))));
+      const nStars = Math.round(area / (mobile ? 7600 : 9200));
 
       stars = Array.from({ length: nStars }, () => ({
         x: rand() * W,
         y: rand() * FH,
         r: 0.35 + rand() ** 2 * 0.9,
-        a: 0.18 + rand() * 0.5,
+        a: 0.24 + rand() * 0.54,
         tw: rand() < 0.45 ? 0.6 + rand() * 1.6 : 0,
         ph: rand() * Math.PI * 2,
         depth: 0.08 + rand() * 0.22,
@@ -113,7 +132,7 @@ export function Backdrop() {
         const nodes = Array.from({ length: count }, () => {
           const ang = rand() * Math.PI * 2;
           const d = radius * (0.25 + rand() * 0.75);
-          return { dx: Math.cos(ang) * d, dy: Math.sin(ang) * d * 0.75, r: 0.7 + rand() * 1.1, a: 0.45 + rand() * 0.45 };
+          return { dx: Math.cos(ang) * d, dy: Math.sin(ang) * d * 0.75, r: 0.75 + rand() * 1.15, a: 0.55 + rand() * 0.4 };
         });
         // Prim's MST; edge depth = hops from node 0 (the wave's default root).
         const inTree = [0];
@@ -148,10 +167,12 @@ export function Backdrop() {
     let dim = 1;
     let dimTarget = 1;
     const reduce = prefersReducedMotion();
+    const born = performance.now();
 
     const draw = (now: number) => {
       ctx.clearRect(0, 0, W, H);
       const t = reduce ? 0 : now / 1000;
+      const amp = reduce ? 0 : envelope(now - born);
       const sc = reduce ? 0 : scroll;
       const px = pointer.x;
       const py = pointer.y;
@@ -165,8 +186,8 @@ export function Backdrop() {
       for (const s of stars) {
         const y = wrapY(s.y, s.depth, sc);
         if (y < -8 || y > H + 8) continue;
-        const x = s.x + (reduce ? 0 : Math.sin(t * 0.05 + s.ph) * 6);
-        const tw = s.tw ? 0.72 + 0.28 * Math.sin(t * s.tw + s.ph) : 1;
+        const x = s.x + Math.sin(t * 0.05 + s.ph) * 6 * amp;
+        const tw = s.tw ? 0.86 + 0.14 * amp * Math.sin(t * s.tw + s.ph) : 1;
         const n = fine ? near(x, y) : 0;
         if (n > 0.12) lit.push({ x, y });
         const size = (s.r * 2 + n * 2.2) * 2.6;
@@ -179,7 +200,7 @@ export function Backdrop() {
       for (const c of clusters) {
         const cy = wrapY(c.cy, c.depth, sc);
         if (cy < -260 || cy > H + 260) continue;
-        const cx = c.cx + (reduce ? 0 : Math.sin(t * 0.04 + c.depth * 9) * 10);
+        const cx = c.cx + Math.sin(t * 0.04 + c.depth * 9) * 10 * amp;
         const pts = c.nodes.map((n) => ({ x: cx + n.dx, y: cy + n.dy }));
         const fireT = c.fire ? (now - c.fire) / FIRE_MS : 1;
         const firing = fireT < 1;
@@ -189,7 +210,7 @@ export function Backdrop() {
           const pa = pts[a];
           const pb = pts[b];
           const n = fine ? Math.max(near(pa.x, pa.y), near(pb.x, pb.y)) : 0;
-          let alpha = 0.11 * dim + n * 0.3;
+          let alpha = 0.17 * dim + n * 0.3;
           let wave = 0;
           if (firing) {
             // A bright front travels outward hop by hop, then everything settles back.
@@ -198,7 +219,7 @@ export function Backdrop() {
             alpha += wave * 0.6 + (1 - fireT) * 0.08;
           }
           ctx.globalAlpha = Math.min(0.85, alpha);
-          ctx.strokeStyle = wave > 0.05 ? "rgb(110,225,255)" : "rgb(130,165,255)";
+          ctx.strokeStyle = wave > 0.05 ? "rgb(110,225,255)" : "rgb(145,180,255)";
           ctx.beginPath();
           ctx.moveTo(pa.x, pa.y);
           ctx.lineTo(pb.x, pb.y);
@@ -250,15 +271,25 @@ export function Backdrop() {
     };
 
     let raf = 0;
+    /** Anything still moving? Otherwise the loop sleeps until the next scroll, pointer or chapter. */
+    const busy = (now: number, scrolled: boolean) =>
+      scrolled ||
+      now - born < SETTLED ||
+      Math.abs(pointer.tx - pointer.x) > 0.4 ||
+      Math.abs(pointer.ty - pointer.y) > 0.4 ||
+      Math.abs(dimTarget - dim) > 0.004 ||
+      clusters.some((c) => c.fire && now - c.fire < FIRE_MS);
     const frame = (now: number) => {
       raf = 0;
-      scroll = window.scrollY;
+      const y = window.scrollY;
+      const scrolled = y !== scroll;
+      scroll = y;
       // Springy pointer (decorative): ease toward the target instead of snapping to it.
       pointer.x += (pointer.tx - pointer.x) * 0.12;
       pointer.y += (pointer.ty - pointer.y) * 0.12;
       dim += (dimTarget - dim) * 0.06;
       draw(now);
-      raf = requestAnimationFrame(frame);
+      if (busy(now, scrolled)) raf = requestAnimationFrame(frame);
     };
     const running = () => !reduce && !document.hidden && !motionPausedStore.get();
     const start = () => {
@@ -296,6 +327,7 @@ export function Backdrop() {
       }
       pointer.tx = e.clientX;
       pointer.ty = e.clientY;
+      start();
     };
     const onLeave = () => {
       pointer.tx = pointer.ty = -9999;
@@ -337,6 +369,7 @@ export function Backdrop() {
       c.fire = performance.now();
       c.fx = p.x;
       c.fy = p.y;
+      start();
     };
 
     // Dimmer behind the text-heavy sections (comparison table, pricing, FAQ, contact form).
@@ -347,7 +380,8 @@ export function Backdrop() {
           if (e.isIntersecting) dimmed.add(e.target);
           else dimmed.delete(e.target);
         }
-        dimTarget = dimmed.size ? 0.5 : 1;
+        dimTarget = dimmed.size ? 0.45 : 1;
+        start();
         if (!raf) {
           dim = dimTarget;
           draw(performance.now());
@@ -361,6 +395,7 @@ export function Backdrop() {
     });
 
     window.addEventListener("resize", onResize);
+    window.addEventListener("scroll", start, { passive: true });
     window.addEventListener("sx:chapter", onChapter);
     document.addEventListener("visibilitychange", sync);
     const offPaused = motionPausedStore.subscribe(sync);
@@ -373,6 +408,7 @@ export function Backdrop() {
       io.disconnect();
       offPaused();
       window.removeEventListener("resize", onResize);
+      window.removeEventListener("scroll", start);
       window.removeEventListener("sx:chapter", onChapter);
       document.removeEventListener("visibilitychange", sync);
       window.removeEventListener("pointermove", onMove);

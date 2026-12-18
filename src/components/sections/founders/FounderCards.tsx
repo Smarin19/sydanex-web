@@ -2,7 +2,7 @@
 
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { motion, animate, useMotionValue, useSpring, useTransform } from "motion/react";
-import { ArrowsClockwise, GithubLogo, InstagramLogo, LinkedinLogo, WhatsappLogo } from "@phosphor-icons/react";
+import { ArrowsClockwise, GithubLogo, InstagramLogo, LinkedinLogo } from "@phosphor-icons/react";
 import { copy, fmt, site } from "@/content";
 import { BookingButton } from "@/components/booking/BookingButton";
 import { LogoMark } from "@/components/brand/LogoMark";
@@ -10,7 +10,6 @@ import { withBase } from "@/lib/base-path";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { DOT_OFFSET, PULSE_LINE, dur, gsapEase, prefersReducedMotion, sec, spring, stagger } from "@/lib/motion";
 import { useFinePointer, useReducedMotion } from "@/lib/use-media";
-import { whatsappUrl } from "@/lib/whatsapp";
 
 type Person = (typeof copy.founders.people)[number];
 type Links = { photo?: string; linkedin?: string; github?: string; instagram?: string };
@@ -21,7 +20,6 @@ const LIFT = 28;
 /** Extra lift at the middle of a flip, so the card visibly leaves the page to turn. */
 const FLIP_LIFT = 40;
 
-const phone = (d: string) => `+${d.slice(0, 2)} ${d.slice(2, 5)} ${d.slice(5, 8)} ${d.slice(8)}`;
 
 /**
  * "Cartas de presentación": each founder is a business card that lifts off the page under the pointer
@@ -69,17 +67,17 @@ export function FounderCards() {
   );
 
   return (
-    <ul ref={list} className="mt-14 grid max-w-[52rem] gap-8 sm:grid-cols-2 md:mt-16 md:gap-10">
-      {f.people.map((person, i) => (
+    <ul ref={list} className="mx-auto mt-10 grid max-w-[52rem] grid-cols-[minmax(0,26rem)] justify-center gap-8 sm:grid-cols-2 md:mt-14 md:gap-10">
+      {f.people.map((person) => (
         <li key={person.key} className="fcard-slot">
-          <FounderCard person={person} links={site.people[person.key] as Links} index={i} />
+          <FounderCard person={person} links={site.people[person.key] as Links} />
         </li>
       ))}
     </ul>
   );
 }
 
-function FounderCard({ person, links, index }: { person: Person; links: Links; index: number }) {
+function FounderCard({ person, links }: { person: Person; links: Links }) {
   const f = copy.founders;
   const reduce = useReducedMotion();
   const fine = useFinePointer();
@@ -154,7 +152,6 @@ function FounderCard({ person, links, index }: { person: Person; links: Links; i
 
   const name = person.name;
   const flipLabel = fmt(f.card.flipLabel, { name });
-  const first = name.split(" ")[0];
   const socials = [
     links.linkedin && { href: links.linkedin, label: `LinkedIn de ${name}`, Icon: LinkedinLogo },
     links.github && { href: links.github, label: `GitHub de ${name}`, Icon: GithubLogo },
@@ -186,24 +183,25 @@ function FounderCard({ person, links, index }: { person: Person; links: Links; i
         {/* Front: the card itself. The whole face is the flip control (stretched button). */}
         <div className="fcard-face fcard-front" inert={flipped}>
           <motion.span aria-hidden className="fcard-glow" style={reduce ? undefined : { opacity: glow, x: glowX, y: glowY }} />
-          <div className="relative flex items-center justify-between gap-3">
-            <span className="inline-flex items-center gap-2">
-              <LogoMark className="h-5 w-auto" />
-              <span className="fcard-label text-fg">SYDANEX</span>
-            </span>
-            <span className="fcard-label">{`${String(index + 1).padStart(2, "0")} / 02`}</span>
+          <div className="relative flex items-center gap-2">
+            <LogoMark className="h-5 w-auto" />
+            <span className="fcard-label text-fg">SYDANEX</span>
           </div>
           <div className="relative mt-4">
             <Portrait name={name} photo={links.photo ?? ""} />
           </div>
           <h3 className="relative mt-5 text-step-2 font-semibold leading-tight tracking-[-0.015em]">{name}</h3>
-          <p className="relative mt-1.5 text-step--1 font-medium text-accent-text">{person.role}</p>
+          <p className="relative mt-1 text-step--1 font-medium text-accent-text">{person.role}</p>
+          {/* The department this co-founder leads, and what it covers. */}
+          <p className="relative mt-3 text-step-0 font-semibold leading-snug text-fg">
+            <span className="sr-only">{f.card.leads}: </span>
+            {person.department}
+          </p>
+          <p className="relative mt-0.5 text-step--1 text-muted">{person.areas}</p>
           <div className="relative mt-auto pt-5">
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 border-t border-line pt-4">
               <dt className="fcard-label">{f.card.city}</dt>
               <dd className="text-step--1 text-muted">{`${site.location.city}, ${site.location.region}`}</dd>
-              <dt className="fcard-label">{f.card.whatsapp}</dt>
-              <dd className="text-step--1 tabular-nums text-muted">{phone(site.contact.whatsapp)}</dd>
             </dl>
             <button
               ref={frontToggle}
@@ -256,16 +254,6 @@ function FounderCard({ person, links, index }: { person: Person; links: Links; i
           </div>
           <div className="relative flex flex-wrap items-center gap-2">
             <BookingButton className="flex-1" />
-            <a
-              href={whatsappUrl(fmt(f.card.message, { name: first }))}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={fmt(f.card.writeLabel, { name: first })}
-              className="btn btn-secondary flex-1"
-            >
-              <WhatsappLogo aria-hidden size={18} weight="bold" />
-              {f.card.write}
-            </a>
             {socials.map(({ href, label, Icon }) => (
               <a
                 key={href}

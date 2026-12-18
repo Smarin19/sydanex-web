@@ -1,79 +1,111 @@
 "use client";
 
-import { useState } from "react";
-import { Buildings, Pause, Play } from "@phosphor-icons/react";
+import { useState, type CSSProperties } from "react";
+import { Pause, Play } from "@phosphor-icons/react";
 import { copy } from "@/content";
-import { visibleClients, type ClientLogo } from "@/content/clients";
+import { clients, logoHeight, type ClientLogo } from "@/content/clients";
 import { withBase } from "@/lib/base-path";
 import { useMotionPaused } from "@/lib/stores";
-import { cn } from "@/lib/cn";
 
-function Slot({ client }: { client: ClientLogo }) {
-  if (client.placeholder) {
-    return (
-      <div className="flex h-20 w-56 shrink-0 items-center justify-center gap-3 rounded-[var(--radius-panel)] border border-dashed border-n-8 text-subtle">
-        <Buildings size={22} weight="light" aria-hidden />
-        <span className="text-step--1">{copy.clients.placeholder}</span>
-      </div>
-    );
-  }
-  const img = (
-    // eslint-disable-next-line @next/next/no-img-element -- static export, monochrome SVG logos
-    <img src={withBase(client.logo)} alt={`Logo de ${client.name}`} className="h-8 w-auto max-w-40 object-contain" />
-  );
+/** Base optical height of a logo (px, desktop); phones scale it down in CSS. */
+const BASE = 46;
+/**
+ * Copies of the logo set on the track. One set is ~1,330px wide on desktop (~930px on phones), so four
+ * cover more than twice the widest viewport; the track moves by exactly one set (-25%) per loop, so
+ * the end joins the start with no gap.
+ */
+const SETS = 4;
+
+function Logo({ client }: { client: ClientLogo }) {
+  const h = logoHeight(client.aspect, BASE);
   return (
-    <div className="flex h-20 w-56 shrink-0 items-center justify-center">
-      {client.url ? (
-        <a href={client.url} target="_blank" rel="noopener noreferrer" className="opacity-80 transition-opacity hover:opacity-100">
-          {img}
-        </a>
-      ) : (
-        img
-      )}
-    </div>
+    <picture>
+      <source
+        srcSet={withBase(`/clients/${client.slug}.webp`)}
+        type="image/webp"
+      />
+      <img
+        src={withBase(`/clients/${client.slug}.png`)}
+        alt={client.name}
+        width={Math.round(h * client.aspect)}
+        height={h}
+        decoding="async"
+        draggable={false}
+        className="client-logo"
+        style={{ "--logo-h": `${h}px` } as CSSProperties}
+      />
+    </picture>
   );
 }
 
-/** Config-driven logo row (src/content/clients.ts). The only marquee on the page; pausable. */
+/**
+ * "Han confiado en nuestro equipo": the real client logos as a band right under the hero, at the
+ * content width with soft fades on both edges: a breathing space before "¿Te suena?". One slow,
+ * seamless marquee (the only one on the page) that pauses on hover, keyboard focus, touch, its own
+ * pause button and the global motion toggle. Reduced motion: one static, wrapped row.
+ */
 export function Clients() {
-  const items = visibleClients();
   const [localPause, setLocalPause] = useState(false);
+  const [held, setHeld] = useState(false);
   const [globalPause] = useMotionPaused();
-  if (items.length === 0) return null;
-  const paused = localPause || globalPause;
+  const paused = localPause || globalPause || held;
 
   return (
-    <section aria-labelledby="clientes-title" className="relative border-y border-line bg-bg/55 py-12 md:py-16">
-      <div className="container-page mb-8 flex items-center justify-between gap-6">
-        <h2 id="clientes-title" className="font-sans text-step-0 font-medium text-muted">
-          {copy.clients.title}
-        </h2>
-        <button
-          type="button"
-          aria-pressed={localPause}
-          onClick={() => setLocalPause((v) => !v)}
-          className="hidden h-11 shrink-0 items-center md:h-9 gap-2 rounded-[var(--radius-control)] px-3 text-step--2 text-muted transition-colors hover:bg-raised hover:text-fg motion-safe:inline-flex"
-        >
-          {localPause ? <Play size={14} weight="fill" aria-hidden /> : <Pause size={14} weight="fill" aria-hidden />}
-          {localPause ? copy.clients.play : copy.clients.pause}
-        </button>
-      </div>
-      <div className="overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]">
-        <ul
-          className={cn("marquee-track flex w-max motion-reduce:w-auto motion-reduce:flex-wrap motion-reduce:justify-center motion-reduce:gap-y-5")}
-          style={{ animationPlayState: paused ? "paused" : undefined }}
-        >
-          {items.map((c) => (
-            <li key={c.name} className="pr-5">
-              <Slot client={c} />
-            </li>
-          ))}
-          {items.map((c) => (
-            <li key={`${c.name}-dup`} aria-hidden inert className="pr-5 motion-reduce:hidden">
-              <Slot client={c} />
-            </li>
-          ))}
-        </ul>
+    <section aria-labelledby="clientes-title" className="clients-band relative">
+      <div className="container-page">
+        <div className="clients-panel">
+          <div className="flex items-center justify-center gap-3 px-4">
+            <h2
+              id="clientes-title"
+              className="font-sans text-step--1 font-medium text-muted"
+            >
+              {copy.clients.title}
+            </h2>
+            <button
+              type="button"
+              aria-pressed={localPause}
+              aria-label={localPause ? copy.clients.play : copy.clients.pause}
+              onClick={() => setLocalPause((v) => !v)}
+              className="-my-2 hidden size-11 shrink-0 place-items-center rounded-[var(--radius-control)] text-subtle transition-colors duration-[var(--dur-hover)] hover:bg-raised hover:text-fg motion-safe:grid md:size-9"
+            >
+              {localPause ? (
+                <Play size={14} weight="fill" aria-hidden />
+              ) : (
+                <Pause size={14} weight="fill" aria-hidden />
+              )}
+            </button>
+          </div>
+          <div
+            className="clients-viewport mt-6 md:mt-9"
+            onPointerDown={(e) => e.pointerType === "touch" && setHeld(true)}
+            onPointerUp={() => setHeld(false)}
+            onPointerCancel={() => setHeld(false)}
+            onPointerLeave={() => setHeld(false)}
+          >
+            <ul
+              className="marquee-track clients-track"
+              data-paused={paused || undefined}
+            >
+              {clients.map((c) => (
+                <li key={c.slug} className="clients-item">
+                  <Logo client={c} />
+                </li>
+              ))}
+              {Array.from({ length: SETS - 1 }, (_, k) =>
+                clients.map((c) => (
+                  <li
+                    key={`${c.slug}-loop-${k}`}
+                    aria-hidden
+                    inert
+                    className="clients-item clients-loop"
+                  >
+                    <Logo client={c} />
+                  </li>
+                )),
+              )}
+            </ul>
+          </div>
+        </div>
       </div>
     </section>
   );

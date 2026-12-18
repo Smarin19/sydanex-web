@@ -21,7 +21,13 @@ export function Contact() {
             <ScenarioText template="contactIntro" fallback={c.intro} />
           </p>
           <p className="mt-4 text-step--1 text-subtle">
-            {fmt(copy.commitments.items[3].title, { responseTime: site.responseTime })}
+            {fmt(copy.commitments.items[3].title, { whatsappReply: site.whatsappReply })}
+          </p>
+          <p className="mt-2 text-step--1 text-subtle">
+            {c.email}{" "}
+            <a href={`mailto:${site.contact.email}`} className="link-quiet font-medium text-fg">
+              {site.contact.email}
+            </a>
           </p>
           <div className="mt-8">
             <PayoffCard />

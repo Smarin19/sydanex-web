@@ -50,3 +50,20 @@ sheet/dialog is mounted once in the layout (`BookingRoot`) and lazy-loaded on id
   section and while the sheet is open; the footer reserves space for it.
 - Lighter hero on phones: 4,500 particles (was 6,500) and a 1.5 pixel-ratio cap. Reduced motion keeps
   the static mark, no preloader and native scroll.
+
+## Homepage structure (restructure, 2026-12-18)
+
+Research 05 ("conviction ladder") plus the founders' review of the same day. One job per block:
+
+1. **Hero** (`#inicio`): what we do and for whom (eyebrow: "Software a la medida para pymes · Cali, Valle del Cauca"), the H1 "Primero ves tu sistema funcionando. Después decides." (never hidden or JS-revealed), a subhead naming what we build, ONE primary CTA "Agendar cita por WhatsApp" with the reply microcopy, a quiet "Mira cómo funciona" link (desktop), and the key-points strip (promises taken from es.ts only).
+2. **Client logos band**: "Han confiado en nuestro equipo", real logos in monochrome light versions (`public/clients/`, built by `scripts/generate-client-logos.mjs`; originals untouched). Content-width panel with edge fades; seamless 4-set marquee (exactly one set per loop), pauses on hover, focus, touch, its button and "Pausar movimiento"; reduced motion shows one static wrapped row. Replaces the old Clients placeholder and the Proyectos section.
+3. **"¿Te suena?" + module map** (`#dolores`, dark tinted on-brand surface): picking a pain rings the module that solves it on the map and explains it in "Lo resuelve" (description, example, "Se conecta con", "Probar mi sistema"). The map layout is the e76d5b4 one; it is always visible, and before any pick the first pain is previewed.
+4. **Demo** (`#demo`, "Mira el cambio"): the day simulator inside a floating device panel on wide screens.
+5. **"Así cambia tu día a día con SYDANEX"** (`#comparacion`): the demo's second act, its own block. A before/after table: process, muted "Antes" (problem icon, a little crooked), arrow, lit "Con SYDANEX" (check, layered glass). Phones: one flip card per row with an "Antes / Con SYDANEX" indicator. Footnote "Comparación cualitativa. No son métricas medidas." stays.
+6. **Cómo trabajamos** (`#proceso`): process steps (swipe on phones) + pricing receipt + commitments in one section.
+7. **Equipo** (`#nosotros`): centered pair of cards, no numbers. Each co-founder card reads "Cofundador · CEO" plus the department they lead (Dirección de Tecnología / Dirección de Marca y Crecimiento). No WhatsApp on the cards; no headcount claims.
+8. **FAQ** (`#preguntas`), with the security and technology questions folded in, then **Contact** (`#contacto`) with the booking flow and the support inbox (mailto).
+
+Background: a lighter navy (`#0e1630` to `#0b1124`) so the constellations read; the hero keeps a calm scrim behind the text column. Body text stays at or above 11:1 on it, muted text above 8:1.
+
+3D is used only where it explains something: the module tiles float above the cable plane, the comparison's turn is the change itself, and the demo panel reads as a real system. Everything goes flat with reduced motion.

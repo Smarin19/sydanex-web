@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { dur, ease, prefersReducedMotion } from "@/lib/motion";
 import { Check, X } from "@phosphor-icons/react";
 import { copy } from "@/content";
 import { edges, modules } from "@/content/system";
 import type { EdgeId, ModuleId } from "@/content/types";
-import { haptic, useDemoModules, useScenario } from "@/lib/stores";
+import { haptic, motionPausedStore, useDemoModules, useScenario } from "@/lib/stores";
 import { moduleIcons as icons } from "./module-icons";
 import { cn } from "@/lib/cn";
 
@@ -16,6 +16,8 @@ type Layout = {
   nodes: Record<ModuleId, [number, number]>;
   /** Tangent direction per edge: horizontal or vertical. */
   bend: Record<EdgeId, "h" | "v">;
+  /** Approximate half size of a node button, in viewBox units (times a pulse enters a node). */
+  hit: [number, number];
 };
 
 /** Desktop: data flows left to right, with Automatizaciones feeding the system from below. */
@@ -43,6 +45,7 @@ const wide: Layout = {
     "automatizaciones>inventario": "v",
     "automatizaciones>finanzas": "h",
   } as Record<EdgeId, "h" | "v">,
+  hit: [110, 34],
 };
 
 /** Mobile: the same system folded into two columns, flowing downward. */
@@ -70,19 +73,58 @@ const narrow: Layout = {
     "automatizaciones>inventario": "v",
     "automatizaciones>finanzas": "v",
   } as Record<EdgeId, "h" | "v">,
+  hit: [58, 22],
 };
 
-function edgePath(layout: Layout, id: EdgeId): string {
+type Pt = [number, number];
+
+/** The cubic of an edge: start, two control points, end. */
+function edgeCurve(layout: Layout, id: EdgeId): [Pt, Pt, Pt, Pt] {
   const [from, to] = id.split(">") as [ModuleId, ModuleId];
   const [x1, y1] = layout.nodes[from];
   const [x2, y2] = layout.nodes[to];
   if (layout.bend[id] === "h") {
     const mx = (x1 + x2) / 2;
-    return `M${x1} ${y1}C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`;
+    return [[x1, y1], [mx, y1], [mx, y2], [x2, y2]];
   }
   const my = (y1 + y2) / 2;
-  return `M${x1} ${y1}C${x1} ${my} ${x2} ${my} ${x2} ${y2}`;
+  return [[x1, y1], [x1, my], [x2, my], [x2, y2]];
 }
+
+function edgePath(layout: Layout, id: EdgeId): string {
+  const [a, b, c, d] = edgeCurve(layout, id);
+  return `M${a[0]} ${a[1]}C${b[0]} ${b[1]} ${c[0]} ${c[1]} ${d[0]} ${d[1]}`;
+}
+
+/**
+ * Where the cable meets a node, as a fraction of the edge's length: where it enters the end node,
+ * or (`atStart`) where it leaves the start node. Times the spark to the moment a pulse reaches it.
+ */
+function nodeContact(layout: Layout, id: EdgeId, atStart: boolean): number {
+  const [p0, p1, p2, p3] = edgeCurve(layout, id);
+  const [hw, hh] = layout.hit;
+  const box = atStart ? p0 : p3;
+  const N = 48;
+  const pts: Pt[] = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N;
+    const u = 1 - t;
+    const k = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+    pts.push([k[0] * p0[0] + k[1] * p1[0] + k[2] * p2[0] + k[3] * p3[0], k[0] * p0[1] + k[1] * p1[1] + k[2] * p2[1] + k[3] * p3[1]]);
+  }
+  const len = [0];
+  for (let i = 1; i <= N; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const inside = (q: Pt) => Math.abs(q[0] - box[0]) <= hw && Math.abs(q[1] - box[1]) <= hh;
+  let at = atStart ? 0 : N;
+  if (atStart) while (at < N && inside(pts[at + 1])) at++;
+  else while (at > 0 && inside(pts[at - 1])) at--;
+  return len[at] / len[N];
+}
+
+/** A pulse's dash length, in pathLength units (matches .beam-pulse). */
+const DASH = 7;
+/** The stretch where a spark shows, so it peaks right as its pulse arrives (matches @keyframes spark-ring). */
+const SPARK_LEAD = 0.03;
 
 /** A test order running through the visitor's system: modules in flow order, restarted per run. */
 export type TestRun = { id: number; path: readonly ModuleId[]; /** ms between modules (default TEST_STEP_MS) */ step?: number };
@@ -90,7 +132,12 @@ export type TestRun = { id: number; path: readonly ModuleId[]; /** ms between mo
 /** Delay between modules while the test order flows. */
 export const TEST_STEP_MS = 480;
 
-type Props = { selected: readonly ModuleId[]; run: TestRun | null };
+type Props = {
+  selected: readonly ModuleId[];
+  run: TestRun | null;
+  /** The module that solves the pain the visitor picked: ringed in cyan. */
+  focus?: ModuleId | null;
+};
 
 type VariantProps = Props & {
   layout: Layout;
@@ -100,8 +147,16 @@ type VariantProps = Props & {
   onTap: (id: ModuleId) => void;
 };
 
-function Variant({ layout, compact, selected, run, className, openId, onTap }: VariantProps) {
+/** Spark particle offsets (px): three glints flying off the node. */
+const GLINTS = [
+  { x: "18%", y: "0%", dx: "-10px", dy: "-12px" },
+  { x: "100%", y: "40%", dx: "14px", dy: "-6px" },
+  { x: "62%", y: "100%", dx: "6px", dy: "13px" },
+] as const;
+
+function Variant({ layout, compact, selected, run, focus, className, openId, onTap }: VariantProps) {
   const s = copy.system;
+  const gid = `g${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const lit = (id: EdgeId) => {
     const [a, b] = id.split(">") as [ModuleId, ModuleId];
     return selected.includes(a) && selected.includes(b);
@@ -112,9 +167,64 @@ function Variant({ layout, compact, selected, run, className, openId, onTap }: V
     return run.path.includes(a) && run.path.includes(b);
   };
 
+  /**
+   * Every edge always carries a travelling light (cyan to blue to violet across the map), staggered
+   * so the system never looks idle. Edges of the focused module run faster and flow out of it toward
+   * its connections; a test order runs its path fastest. Each pulse sparks the node it reaches.
+   */
+  const flows = edges.map((id, i) => {
+    const [a, b] = id.split(">") as [ModuleId, ModuleId];
+    const running = inRun(id);
+    const hot = !running && focus != null && (a === focus || b === focus);
+    const on = lit(id) || selected.length === 0;
+    const dur = running ? 1.1 : hot ? 1.4 : selected.length === 0 ? 3.4 : 2.2;
+    const delay = running ? 0 : -((i * 0.53) % dur);
+    const reverse = hot && b === focus;
+    // The moment (fraction of a cycle) the pulse's leading edge reaches the node it travels to.
+    const arrive = reverse ? 1 - nodeContact(layout, id, true) : nodeContact(layout, id, false) - DASH / 100;
+    return {
+      id,
+      key: `${id}-${running ? run?.id : 0}-${hot ? "h" : reverse ? "r" : "n"}`,
+      to: reverse ? a : b,
+      running,
+      hot,
+      on,
+      dim: !on && !hot && !running,
+      reverse,
+      dur,
+      delay,
+      sparkDelay: delay + (arrive - SPARK_LEAD) * dur,
+    };
+  });
+  const timing = (dur: number, delay: number) =>
+    ({ "--beam-dur": `${dur}s`, "--beam-delay": `${delay.toFixed(3)}s` }) as CSSProperties;
+
   return (
-    <div className={cn("relative w-full", className)} style={{ aspectRatio: `${layout.w} / ${layout.h}` }}>
+    <div className={cn("map-plane relative w-full", className)} style={{ aspectRatio: `${layout.w} / ${layout.h}` }}>
       <svg aria-hidden viewBox={`0 0 ${layout.w} ${layout.h}`} className="absolute inset-0 h-full w-full overflow-visible">
+        <defs>
+          <linearGradient id={`${gid}-glow`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={layout.w} y2={layout.h}>
+            <stop offset="0" stopColor="#00d1ff" />
+            <stop offset="0.55" stopColor="#1e5bff" />
+            <stop offset="1" stopColor="#7a27ff" />
+          </linearGradient>
+          <linearGradient id={`${gid}-pulse`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={layout.w} y2={layout.h}>
+            <stop offset="0" stopColor="#8ff0ff" />
+            <stop offset="0.55" stopColor="#6f9bff" />
+            <stop offset="1" stopColor="#b98cff" />
+          </linearGradient>
+        </defs>
+        {/* The cable: a soft brand-gradient glow under a thin line. Static, also with reduced motion. */}
+        {edges.map((id) => (
+          <path
+            key={`g-${id}`}
+            d={edgePath(layout, id)}
+            pathLength={100}
+            data-active={lit(id) || selected.length === 0}
+            stroke={`url(#${gid}-glow)`}
+            className="beam-glow beam-draw"
+          />
+        ))}
         {edges.map((id) => (
           <path
             key={`b-${id}`}
@@ -124,42 +234,51 @@ function Variant({ layout, compact, selected, run, className, openId, onTap }: V
             className={cn("beam-base beam-draw", !lit(id) && selected.length > 0 && "opacity-40")}
           />
         ))}
-        {edges.map((id, i) => (
-          <path
-            key={`p-${id}-${inRun(id) ? run?.id : 0}`}
-            d={edgePath(layout, id)}
-            pathLength={100}
-            data-active={lit(id) || selected.length === 0}
-            className="beam-pulse"
-            style={
-              {
-                "--beam-delay": inRun(id) ? "0s" : `${-(i * 0.53) % 2.6}s`,
-                "--beam-dur": inRun(id) ? "1.1s" : selected.length === 0 ? "3.4s" : "2.2s",
-              } as CSSProperties
-            }
-          />
+        {flows.map((f) => (
+          <g
+            key={`p-${f.key}`}
+            className="beam-flow"
+            data-active={f.on || f.hot || f.running}
+            data-dim={f.dim || undefined}
+            data-hot={f.hot || f.running || undefined}
+            data-reverse={f.reverse || undefined}
+            style={timing(f.dur, f.delay)}
+          >
+            <path d={edgePath(layout, f.id)} pathLength={100} stroke={`url(#${gid}-pulse)`} className="beam-pulse beam-tail" />
+            <path d={edgePath(layout, f.id)} pathLength={100} stroke={`url(#${gid}-pulse)`} className="beam-pulse beam-halo" />
+            <path d={edgePath(layout, f.id)} pathLength={100} stroke={`url(#${gid}-pulse)`} className="beam-pulse" />
+          </g>
         ))}
       </svg>
-      <ul aria-label={s.diagramLabel}>
+      <ul aria-label={s.diagramLabel} className="map-nodes">
         {modules.map((id) => {
           const [x, y] = layout.nodes[id];
           const on = selected.includes(id);
           const isOpen = openId === id;
           const IconCmp = icons[id];
           const step = run ? run.path.indexOf(id) : -1;
+          // Spark colour follows the cable's gradient at this node.
+          const mix = Math.round(((x / layout.w + y / layout.h) / 2) * 100);
           return (
             <li
               key={id}
               className="absolute -translate-x-1/2 -translate-y-1/2"
-              style={{ left: `${(x / layout.w) * 100}%`, top: `${(y / layout.h) * 100}%` }}
+              style={
+                {
+                  left: `${(x / layout.w) * 100}%`,
+                  top: `${(y / layout.h) * 100}%`,
+                  "--spark": `color-mix(in oklab, #00d1ff, #9a5bff ${mix}%)`,
+                } as CSSProperties
+              }
             >
               <button
                 type="button"
                 data-node={id}
+                data-focus={focus === id || undefined}
                 aria-pressed={on}
                 onClick={() => onTap(id)}
                 className={cn(
-                  "relative flex min-h-11 items-center rounded-[var(--radius-panel)] border bg-raised text-left transition-[opacity,border-color,background-color,transform] duration-[var(--dur-micro)] ease-out active:scale-[0.97]",
+                  "node-tile relative flex min-h-11 items-center rounded-[var(--radius-panel)] border bg-raised text-left transition-[opacity,border-color,background-color,transform] duration-[var(--dur-micro)] ease-out active:scale-[0.97]",
                   "hover:border-n-9 hover:opacity-100",
                   compact ? "gap-1.5 px-2.5 py-2" : "gap-2.5 px-3.5 py-2.5",
                   on ? "border-touch/80 opacity-100" : selected.length > 0 ? "border-line-strong opacity-65" : "border-n-8",
@@ -185,6 +304,20 @@ function Variant({ layout, compact, selected, run, className, openId, onTap }: V
                     <Check size={10} weight="bold" />
                   </span>
                 )}
+                {flows
+                  .filter((f) => f.to === id && !f.dim)
+                  .map((f) => (
+                    <span key={`s-${f.key}`} aria-hidden className="node-spark" data-hot={f.hot || f.running || undefined} style={timing(f.dur, f.sparkDelay)}>
+                      <span className="node-spark-ring" />
+                      {GLINTS.map((g) => (
+                        <span
+                          key={g.x}
+                          className="node-spark-glint"
+                          style={{ left: g.x, top: g.y, "--gx": g.dx, "--gy": g.dy } as CSSProperties}
+                        />
+                      ))}
+                    </span>
+                  ))}
                 {step >= 0 && (
                   <span
                     key={run?.id}
@@ -208,7 +341,7 @@ function Variant({ layout, compact, selected, run, className, openId, onTap }: V
  * node: on wide screens it docks in the empty lower-left corner of the map, on phones it expands
  * inline right below the map (never over it). Two layouts toggled with CSS (no hydration switch).
  */
-export function SystemDiagram({ selected, run }: Props) {
+export function SystemDiagram({ selected, run, focus = null }: Props) {
   const s = copy.system;
   const [, toggle] = useDemoModules();
   const [openId, setOpenId] = useState<ModuleId | null>(null);
@@ -270,10 +403,58 @@ export function SystemDiagram({ selected, run }: Props) {
     setOpenId(id);
   };
 
-  const shared = { selected, run, openId, onTap };
+  // Draw the cable in on first sight; run the pulses only while the map is on screen.
+  const [seen, setSeen] = useState(false);
+  const [live, setLive] = useState(false);
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => {
+      setLive(e.isIntersecting);
+      if (e.isIntersecting) setSeen(true);
+    }, { threshold: 0.12 });
+    io.observe(el);
+
+    // Depth: the module tiles float above the cable plane, and the plane leans gently toward a fine
+    // pointer (lerped in rAF, transform only). Off with reduced motion or "Pausar movimiento".
+    const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    let raf = 0;
+    const cur = { x: 0, y: 0 };
+    const target = { x: 0, y: 0 };
+    const tick = () => {
+      cur.x += (target.x - cur.x) * 0.1;
+      cur.y += (target.y - cur.y) * 0.1;
+      el.style.setProperty("--map-rx", `${cur.y.toFixed(3)}deg`);
+      el.style.setProperty("--map-ry", `${cur.x.toFixed(3)}deg`);
+      raf = Math.abs(target.x - cur.x) + Math.abs(target.y - cur.y) > 0.01 ? requestAnimationFrame(tick) : 0;
+    };
+    const aim = (x: number, y: number) => {
+      target.x = x;
+      target.y = y;
+      if (!raf) raf = requestAnimationFrame(tick);
+    };
+    const onMove = (e: PointerEvent) => {
+      if (motionPausedStore.get() || prefersReducedMotion()) return aim(0, 0);
+      const r = el.getBoundingClientRect();
+      aim(((e.clientX - r.left) / r.width - 0.5) * 6, -((e.clientY - r.top) / r.height - 0.5) * 5);
+    };
+    const onLeave = () => aim(0, 0);
+    if (fine) {
+      el.addEventListener("pointermove", onMove);
+      el.addEventListener("pointerleave", onLeave);
+    }
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(raf);
+      el.removeEventListener("pointermove", onMove);
+      el.removeEventListener("pointerleave", onLeave);
+    };
+  }, []);
+
+  const shared = { selected, run, focus, openId, onTap };
   const included = openId ? selected.includes(openId) : false;
   return (
-    <div ref={root} className="relative">
+    <div ref={root} className="system-map relative" data-visible={seen} data-live={live || undefined}>
       <Variant {...shared} layout={wide} className="hidden sm:block" />
       <Variant {...shared} layout={narrow} compact className="sm:hidden" />
 

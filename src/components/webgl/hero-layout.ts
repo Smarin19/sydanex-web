@@ -1,6 +1,6 @@
 /**
  * Where the S forms and where the chaos lives, in CSS px relative to the hero stage (origin top-left).
- * Shared by the WebGL scene (uniforms) and the DOM fragments (where they get pulled to).
+ * Shared by the WebGL scene (uniforms), the DOM fragments (where they get pulled to) and the caption.
  */
 export type HeroLayout = {
   markX: number;
@@ -15,29 +15,29 @@ export type HeroLayout = {
 /** `contentBottom`: bottom edge (px) of the hero copy block, measured from the stage top. */
 export function heroLayout(w: number, h: number, contentBottom: number): HeroLayout {
   if (w >= 768) {
-    const markH = Math.min(h * 0.6, w * 0.38, 640);
+    // Right column, above the key-points band at the bottom of the first screen.
+    const markH = Math.min(h * 0.5, w * 0.33, 540);
     const markX = w >= 1024 ? w * 0.76 : w * 0.78;
     return {
       markX,
-      markY: h * 0.54,
+      markY: h * 0.46,
       markH,
       chaosX: w * 0.7,
-      chaosY: h * 0.52,
+      chaosY: h * 0.5,
       chaosHalfW: w * 0.34,
-      chaosHalfH: h * 0.44,
+      chaosHalfH: h * 0.42,
     };
   }
-  // Mobile: the copy fills the top; the S forms in the space left below it.
-  const free = Math.max(h - contentBottom - 28, 0);
-  const markH = Math.max(Math.min(free * 0.86, w * 0.68), 150);
-  const markY = free >= 170 ? contentBottom + 14 + free / 2 : h - markH / 2 - 16;
+  // Phones: the copy steps aside on scroll (HeroStage), so the S forms mid-screen with room for its
+  // caption below. At rest the chaos keeps to the lower part of the screen, away from the headline.
+  const markH = Math.max(150, Math.min(w * 0.62, h * 0.4));
   return {
     markX: w * 0.5,
-    markY,
+    markY: h * 0.47,
     markH,
     chaosX: w * 0.5,
-    chaosY: h * 0.62,
+    chaosY: Math.max(h * 0.62, Math.min(h * 0.8, contentBottom + 40)),
     chaosHalfW: w * 0.58,
-    chaosHalfH: h * 0.42,
+    chaosHalfH: h * 0.36,
   };
 }

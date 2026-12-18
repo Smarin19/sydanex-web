@@ -136,7 +136,7 @@
   --dur-settle: 1200ms;
   --stagger: 50ms;
   --header-h: 4rem;
-  --section-y: clamp(5rem, 3rem + 7vw, 10rem);
+  --section-y: clamp(3.5rem, 2rem + 6vw, 8.5rem);
   --gutter: clamp(1.25rem, 0.6rem + 3vw, 3rem);
   color-scheme: dark;
   --focus: var(--color-accent);
@@ -144,7 +144,8 @@
 
 @layer base {
   html {
-    background: var(--color-bg);
+    /* A lighter navy than --color-bg, so the constellations read (founders, 2026-12-18). */
+    background: #0b1124;
     color: var(--color-text);
     scroll-padding-top: calc(var(--header-h) + 1rem);
     -webkit-text-size-adjust: 100%;
@@ -304,7 +305,7 @@
   z-index: var(--z-preloader);
   display: grid;
   place-items: center;
-  animation: preloader-failsafe 0.3s ease 2.6s forwards;
+  animation: preloader-failsafe 0.3s ease 1.6s forwards;
 }
 /* The backdrop is its own layer so it can dissolve while the S flies into the header. */
 .preloader::before {
@@ -313,7 +314,7 @@
   inset: 0;
   background: var(--color-bg);
   /* in-out: the page appears under the S as it travels, not before it leaves the centre. */
-  transition: opacity var(--dur-flight) var(--ease-in-out);
+  transition: opacity var(--dur-morph) var(--ease-out);
 }
 .preloader > * {
   position: relative;
@@ -381,7 +382,7 @@ html[data-js]:not([data-preloader="skip"]):not([data-intro="done"]) [data-logo-a
 .preloader-fill {
   clip-path: polygon(0 100%, 0 100%, 0 100%);
   filter: blur(3px);
-  animation: preloader-wipe 620ms var(--ease-in-out) 60ms forwards;
+  animation: preloader-wipe 460ms var(--ease-in-out) 40ms forwards;
 }
 @keyframes preloader-wipe {
   to {
@@ -395,7 +396,7 @@ html[data-js]:not([data-preloader="skip"]):not([data-intro="done"]) [data-logo-a
     radial-gradient(closest-side at 62% 38%, rgb(0 209 255 / 0.22), transparent 70%),
     radial-gradient(closest-side at 38% 64%, rgb(122 39 255 / 0.24), transparent 72%);
   opacity: 0;
-  animation: preloader-glow 900ms var(--ease-out) 180ms forwards;
+  animation: preloader-glow 640ms var(--ease-out) 120ms forwards;
 }
 @keyframes preloader-glow {
   0% {
@@ -419,7 +420,7 @@ html[data-js]:not([data-preloader="skip"]):not([data-intro="done"]) [data-logo-a
   -webkit-mask: var(--mark-mask) center / contain no-repeat;
   mix-blend-mode: overlay;
   opacity: 0;
-  animation: preloader-sheen 700ms var(--ease-in-out) 520ms forwards;
+  animation: preloader-sheen 420ms var(--ease-in-out) 320ms forwards;
 }
 @keyframes preloader-sheen {
   0% {
@@ -433,7 +434,7 @@ html[data-js]:not([data-preloader="skip"]):not([data-intro="done"]) [data-logo-a
 }
 .preloader-line {
   opacity: 0;
-  animation: preloader-fill var(--dur-panel) var(--ease-out) 160ms forwards;
+  animation: preloader-fill var(--dur-panel) var(--ease-out) 100ms forwards;
 }
 @keyframes preloader-fill {
   to {
@@ -447,29 +448,14 @@ html[data-js]:not([data-preloader="skip"]):not([data-intro="done"]) [data-logo-a
   }
 }
 
-/* Hero headline reveal: hidden only while the preloader hands off to it (JS on, first visit),
- * revealed by GSAP SplitText; failsafe after 3s. Repeat visits paint it immediately (LCP). */
-html[data-js]:not([data-preloader="skip"]) [data-hero-reveal] {
-  visibility: hidden;
-  animation: reveal-failsafe 0s linear 3s forwards;
-}
-html[data-js]:not([data-preloader="skip"]) [data-hero-reveal][data-revealed] {
-  visibility: visible;
-  animation: none;
-}
-@keyframes reveal-failsafe {
-  to {
-    visibility: visible;
-  }
-}
-
-/* Hero: the scroll track only exists when the particle story can play. */
+/* Hero: the headline is painted on the first frame and never hidden (it is the LCP element).
+ * The scroll track only exists when the particle story can play. */
 .hero-track {
-  height: 190svh;
+  height: 172svh;
 }
 @media (max-width: 47.99rem) {
   .hero-track {
-    height: 165svh;
+    height: 146svh;
   }
 }
 .hero-static-mark {
@@ -479,9 +465,12 @@ html:not([data-js]) .hero-track,
 [data-hero-mode="static"].hero-track {
   height: auto;
 }
-html:not([data-js]) .hero-static-mark,
-[data-hero-mode="static"] .hero-static-mark {
-  display: block;
+/* The static S sits in the right column; phones have no free room for it in the first screen. */
+@media (min-width: 48rem) {
+  html:not([data-js]) .hero-static-mark,
+  [data-hero-mode="static"] .hero-static-mark {
+    display: block;
+  }
 }
 html:not([data-js]) .hero-fragments,
 [data-hero-mode="static"] .hero-fragments {
@@ -491,11 +480,161 @@ html:not([data-js]) .hero-fragments,
   .hero-track {
     height: auto;
   }
+  .hero-fragments {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) and (min-width: 48rem) {
   .hero-static-mark {
     display: block;
   }
-  .hero-fragments {
+}
+
+/* Calm zone behind the copy: drops the background luminance under every line of text (left
+ * column on wide screens, the whole first screen on phones), so contrast holds on the brightest
+ * frame of the particles and the stars. */
+.hero-calm {
+  background: linear-gradient(180deg, rgb(10 15 31 / 0.62) 0%, rgb(10 15 31 / 0.5) 72%, rgb(10 15 31 / 0) 100%);
+}
+@media (min-width: 48rem) {
+  .hero-calm {
+    background:
+      linear-gradient(90deg, rgb(10 15 31 / 0.7) 0%, rgb(10 15 31 / 0.55) 42%, rgb(10 15 31 / 0) 62%),
+      linear-gradient(0deg, rgb(10 15 31 / 0.6) 0%, rgb(10 15 31 / 0) 26%);
+  }
+}
+.hero-cta {
+  min-height: 3.375rem;
+  padding-inline: 1.6rem;
+  font-size: var(--text-step-0);
+}
+.hero-caption {
+  left: 50%;
+  top: 78%;
+}
+
+/* Key points: a checked list on phones, a layer-cake stripe with hairline separators on wide screens. */
+.hero-points {
+  display: grid;
+  gap: 0.55rem;
+}
+.hero-point {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: var(--text-step--1);
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--color-fg);
+}
+.hero-point:nth-child(4) {
+  display: none;
+}
+@media (min-width: 48rem) {
+  .hero-band {
+    border-top: 1px solid var(--color-line);
+    padding-top: 1.1rem;
+  }
+  .hero-points {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 0;
+  }
+  .hero-point {
+    padding-inline: 1.15rem;
+    border-left: 1px solid var(--color-line);
+  }
+  .hero-point:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+@media (min-width: 64rem) {
+  .hero-point:nth-child(4) {
+    display: flex;
+  }
+}
+
+/*
+ * Client logos: a full-width band between the first screen and "¿Te suena?", light monochrome marks
+ * at one optical size in a slow marquee. Hairlines and a faint lift give it presence without a card.
+ */
+.clients-band {
+  padding-block: clamp(2.25rem, 1.25rem + 3vw, 4rem);
+}
+.clients-panel {
+  padding-block: clamp(1.75rem, 1rem + 2.5vw, 3rem);
+  border-block: 1px solid var(--color-line);
+  background: radial-gradient(60% 120% at 50% 50%, rgb(30 91 255 / 0.08), transparent 72%);
+}
+.clients-viewport {
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+.clients-track {
+  display: flex;
+  align-items: center;
+  width: max-content;
+}
+/* Exactly one set per loop (4 sets on the track): linear, so the wrap is invisible. */
+.marquee-track.clients-track {
+  animation: clients-loop 46s linear infinite;
+}
+@keyframes clients-loop {
+  to {
+    transform: translate3d(-25%, 0, 0);
+  }
+}
+.clients-track[data-paused],
+.clients-viewport:hover .clients-track,
+.clients-viewport:focus-within .clients-track {
+  animation-play-state: paused;
+}
+.clients-item {
+  display: flex;
+  align-items: center;
+  height: 3.5rem;
+  padding-right: 3.25rem;
+}
+.client-logo {
+  display: block;
+  height: calc(var(--logo-h) * 0.74);
+  width: auto;
+  max-width: none;
+  opacity: 0.86;
+  user-select: none;
+  transition: opacity var(--dur-hover) ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .clients-item:hover .client-logo {
+    opacity: 1;
+  }
+}
+@media (min-width: 48rem) {
+  .clients-item {
+    height: 4.75rem;
+    padding-right: 5rem;
+  }
+  .client-logo {
+    height: var(--logo-h);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .clients-viewport {
+    mask-image: none;
+  }
+  .clients-track {
+    flex-wrap: wrap;
+    justify-content: center;
+    width: auto;
+    row-gap: 0.75rem;
+    padding-inline: var(--gutter);
+  }
+  .clients-loop {
     display: none;
+  }
+  .marquee-track.clients-track {
+    animation: none;
   }
 }
 
@@ -538,25 +677,149 @@ html:not([data-js]) .hero-fragments,
 [data-visible="true"] .beam-draw {
   stroke-dashoffset: 0;
 }
+/* The cable's soft glow (brand gradient). Static: it stays under reduced motion too. */
+.beam-glow {
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+  opacity: 0.1;
+  transition: opacity var(--dur-panel) ease;
+}
+.beam-glow[data-active="true"] {
+  opacity: 0.24;
+}
+/*
+ * Travelling light: a bright core, a soft halo and a faint comet tail, one per edge, staggered with
+ * negative delays so the system is always alive. The animated property is stroke-dashoffset on a
+ * single SVG layer; the whole map pauses off screen ([data-live] absent) and with "Pausar movimiento".
+ */
+.beam-flow {
+  opacity: 0;
+  transition: opacity var(--dur-panel) ease;
+}
+.beam-flow[data-active="true"] {
+  opacity: 1;
+}
+.beam-flow[data-dim] {
+  opacity: 0.32;
+}
 .beam-pulse {
   fill: none;
-  stroke: var(--color-accent);
   stroke-width: 2.25;
   stroke-linecap: round;
   stroke-dasharray: 7 93;
   stroke-dashoffset: 100;
-  opacity: 0;
-  transition: opacity var(--dur-panel) ease;
   animation: beam-flow var(--beam-dur, 2.6s) linear infinite;
   animation-delay: var(--beam-delay, 0s);
 }
-.beam-pulse[data-active="true"] {
-  opacity: 1;
+.beam-halo {
+  stroke-width: 8;
+  opacity: 0.26;
+}
+.beam-tail {
+  stroke-width: 1.5;
+  stroke-dasharray: 16 84;
+  opacity: 0.4;
+  animation-name: beam-tail;
+}
+.beam-flow[data-hot] .beam-pulse:not(.beam-halo, .beam-tail) {
+  stroke-width: 2.75;
+}
+.beam-flow[data-hot] .beam-halo {
+  opacity: 0.45;
+}
+.beam-flow[data-reverse] .beam-pulse {
+  animation-direction: reverse;
+}
+.beam-flow[data-reverse] .beam-tail {
+  animation-name: beam-tail-reverse;
 }
 @keyframes beam-flow {
   to {
     stroke-dashoffset: 0;
   }
+}
+/* The tail ends where the core's head is (forward) or trails behind it (reverse). */
+@keyframes beam-tail {
+  from {
+    stroke-dashoffset: 109;
+  }
+  to {
+    stroke-dashoffset: 9;
+  }
+}
+@keyframes beam-tail-reverse {
+  from {
+    stroke-dashoffset: 96;
+  }
+  to {
+    stroke-dashoffset: -4;
+  }
+}
+/* A pulse reaching a node: a short ring of light and three glints that fade out (< 1 flash/s per node). */
+.node-spark {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-panel);
+  pointer-events: none;
+}
+.node-spark-ring {
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  box-shadow:
+    0 0 0 1px var(--spark),
+    0 0 16px 1px color-mix(in oklab, var(--spark) 55%, transparent);
+  opacity: 0;
+  animation: spark-ring var(--beam-dur, 2.2s) linear infinite;
+  animation-delay: var(--beam-delay, 0s);
+}
+.node-spark[data-hot] .node-spark-ring {
+  box-shadow:
+    0 0 0 1.5px var(--spark),
+    0 0 22px 3px color-mix(in oklab, var(--spark) 65%, transparent);
+}
+.node-spark-glint {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  margin: -1.5px 0 0 -1.5px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--spark) 45%, white);
+  box-shadow: 0 0 6px 1px var(--spark);
+  opacity: 0;
+  animation: spark-glint var(--beam-dur, 2.2s) var(--ease-out) infinite;
+  animation-delay: var(--beam-delay, 0s);
+}
+@keyframes spark-ring {
+  0% {
+    opacity: 0;
+  }
+  3% {
+    opacity: 0.95;
+  }
+  24%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes spark-glint {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  4% {
+    opacity: 1;
+  }
+  26%,
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--gx), var(--gy), 0) scale(0.4);
+  }
+}
+.system-map:not([data-live]) :is(.beam-pulse, .node-spark-ring, .node-spark-glint),
+[data-motion-paused] :is(.node-spark-ring, .node-spark-glint) {
+  animation-play-state: paused;
 }
 
 /* Client logo marquee. */
@@ -618,11 +881,13 @@ html:not([data-js]) .hero-fragments,
   .marquee-track {
     animation: none;
   }
-  .beam-pulse {
+  .beam-pulse,
+  .node-spark {
     animation: none;
-    stroke-dasharray: none;
-    stroke-dashoffset: 0;
-    opacity: 0;
+    display: none;
+  }
+  .beam-glow[data-active="true"] {
+    opacity: 0.34;
   }
   .beam-draw {
     stroke-dashoffset: 0;
@@ -1225,6 +1490,7 @@ html:has(.booking-dialog[open]) {
   overflow: hidden;
   pointer-events: none;
   contain: strict;
+  background: linear-gradient(180deg, #0e1630, #0b1124);
 }
 .backdrop-stars {
   position: absolute;
@@ -1308,12 +1574,18 @@ html:has(.booking-dialog[open]) {
   translate: 0 -50%;
   overflow: visible;
   fill: none;
-  animation: wave-drift 28s var(--ease-in-out) infinite alternate;
   will-change: transform;
+}
+/* The ribbon drifts only with the scroll (user-driven, settles when the scroll stops: WCAG 2.2.2).
+ * Without scroll timelines it stays still. */
+@supports (animation-timeline: view()) {
+  .light-wave-svg {
+    animation: wave-drift linear both;
+    animation-timeline: view();
+  }
 }
 .light-wave[data-flip] .light-wave-svg {
   scale: -1 1;
-  animation-duration: 34s;
 }
 .light-wave {
   overflow-x: clip;
@@ -1348,5 +1620,700 @@ html:has(.booking-dialog[open]) {
   .light-wave-svg,
   .backdrop-glow {
     animation: none;
+  }
+}
+
+/* ── Restructure (8 sections): "¿Te suena?" surface, pains, comparison, steps ─────────────────── */
+
+/* "¿Te suena?": distinct but on-brand. A deep indigo layer over the navy, hairlines top and bottom,
+ * a faint notebook grid (the chaos it talks about) fading out, and one soft glow. Same type system. */
+.surface-tint {
+  isolation: isolate;
+  background:
+    radial-gradient(60% 55% at 12% 0%, rgb(30 91 255 / 0.16), transparent 70%),
+    radial-gradient(45% 40% at 95% 100%, rgb(122 39 255 / 0.1), transparent 70%),
+    linear-gradient(180deg, #0e1533 0%, #0c1229 100%);
+  border-block: 1px solid rgb(120 150 255 / 0.16);
+}
+.surface-tint::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgb(140 165 255 / 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(140 165 255 / 0.06) 1px, transparent 1px);
+  background-size: 28px 28px;
+  background-position: -1px -1px;
+  mask-image: linear-gradient(180deg, #000 0%, rgb(0 0 0 / 0.5) 45%, transparent 80%);
+}
+
+/* A pain is a radio row: the box ticks, the detail opens under the title. */
+.pain-option {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  min-height: 3rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid rgb(140 165 255 / 0.18);
+  border-radius: var(--radius-panel);
+  background: rgb(10 15 31 / 0.35);
+  font-size: var(--text-step--1);
+  cursor: pointer;
+  transition:
+    border-color var(--dur-hover) ease,
+    background-color var(--dur-hover) ease,
+    transform var(--dur-press) var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+.pain-option:active {
+  transform: scale(0.985);
+}
+.pain-option:has(:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.pain-option[data-on] {
+  border-color: rgb(0 209 255 / 0.55);
+  background: rgb(0 209 255 / 0.07);
+}
+@media (hover: hover) and (pointer: fine) {
+  .pain-option:not([data-on]):hover {
+    border-color: rgb(140 165 255 / 0.4);
+  }
+}
+.pain-box {
+  display: grid;
+  place-items: center;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin-top: 0.12em;
+  flex-shrink: 0;
+  border: 1.5px solid var(--color-n-9);
+  border-radius: 3px;
+  color: var(--color-bg);
+  transition:
+    background-color var(--dur-micro) var(--ease-out),
+    border-color var(--dur-micro) var(--ease-out);
+}
+.pain-option[data-on] .pain-box {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+.pain-detail {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--color-muted);
+}
+@media (max-width: 63.99rem) {
+  /* Phones and tablets: only the picked pain shows its detail, so the list stays one screen tall. */
+  .pain-option:not([data-on]) .pain-detail {
+    display: none;
+  }
+}
+.pains-answer {
+  padding: 1.1rem 1.15rem;
+  border: 1px solid rgb(140 165 255 / 0.18);
+  border-radius: var(--radius-panel);
+  background: rgb(10 15 31 / 0.55);
+}
+@media (min-width: 64rem) {
+  .pains-answer {
+    padding: 1.4rem 1.5rem;
+  }
+}
+/* The module that solves the picked pain, ringed in cyan on the map. */
+[data-node][data-focus] {
+  border-color: var(--color-accent);
+  box-shadow:
+    0 0 0 3px rgb(0 209 255 / 0.2),
+    0 0 26px -2px rgb(0 209 255 / 0.5),
+    0 8px 24px -10px rgb(0 209 255 / 0.45);
+}
+
+/* "Antes, y con SYDANEX" inside the demo: phones show the column of the world picked above. */
+@media (max-width: 47.99rem) {
+  .compare[data-view="before"] [data-col="after"],
+  .compare[data-view="after"] [data-col="before"] {
+    display: none;
+  }
+}
+
+/* "Cómo trabajamos" steps: a native horizontal swipe on phones (scroll snap), four columns wide. */
+.steps {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(78%, 18rem);
+  gap: 0.75rem;
+  margin-inline: calc(var(--gutter) * -1);
+  padding-inline: var(--gutter);
+  padding-block: 0.25rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--gutter);
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.steps::-webkit-scrollbar {
+  display: none;
+}
+.step {
+  position: relative;
+  scroll-snap-align: start;
+  padding: 1.15rem 1.1rem 1.25rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-panel);
+  background: rgb(15 21 38 / 0.7);
+}
+.step-dot {
+  position: absolute;
+  top: 1.45rem;
+  right: 1.1rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+@media (min-width: 48rem) {
+  .steps {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2rem;
+    margin-inline: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .step {
+    padding: 1.75rem 0 0;
+    border: 0;
+    border-top: 1px solid var(--color-line-strong);
+    border-radius: 0;
+    background: none;
+  }
+  .step-dot {
+    top: -0.3125rem;
+    left: 0;
+    right: auto;
+    width: 0.625rem;
+    height: 0.625rem;
+  }
+}
+.faq-item[open] .faq-icon-caret {
+  transform: rotate(180deg);
+}
+.faq-icon-caret {
+  transition: transform var(--dur-micro) var(--ease-out);
+}
+
+/*
+ * "Así cambia tu día a día con SYDANEX" (Comparison.tsx). A before/after table where each row turns
+ * on scroll. Wide: "Antes" recedes, the arrow carries a pulse, "Con SYDANEX" swings forward in 3D and
+ * lights as layered glass; both sides stay readable. Phones: a flip card per row plus an indicator.
+ */
+.cmp-section {
+  padding-top: calc(var(--section-y) * 0.5);
+}
+.cmp {
+  position: relative;
+}
+.cmp-head {
+  display: none;
+}
+.cmp-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.cmp-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  grid-template-areas:
+    "node aspect"
+    ". pair";
+  column-gap: 0.75rem;
+  row-gap: 0.5rem;
+  align-items: center;
+}
+.cmp-node {
+  grid-area: node;
+  justify-self: center;
+  position: relative;
+  z-index: 1;
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  border: 1.5px solid var(--color-n-8);
+  background: var(--color-bg);
+  transition:
+    border-color var(--dur-panel) ease,
+    background-color var(--dur-panel) ease,
+    box-shadow var(--dur-panel) ease,
+    transform var(--dur-panel) var(--ease-out);
+}
+.cmp-row[data-on] .cmp-node {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  box-shadow: 0 0 0 4px rgb(0 209 255 / 0.16), 0 0 14px 2px rgb(0 209 255 / 0.55);
+  transform: scale(1.12);
+}
+.cmp-aspect {
+  grid-area: aspect;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.9375rem;
+}
+/* Phones: "Antes / Con SYDANEX", the side on show highlighted. */
+.cmp-switch {
+  position: relative;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--color-line-strong);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cmp-switch::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  width: calc(50% - 2px);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.08);
+  transition:
+    transform var(--dur-morph) var(--ease-in-out),
+    background-color var(--dur-panel) ease;
+}
+.cmp-row[data-on] .cmp-switch::before {
+  transform: translateX(100%);
+  background: rgb(0 209 255 / 0.18);
+}
+.cmp-switch > span {
+  position: relative;
+  padding: 0.2rem 0.6rem;
+  text-align: center;
+  color: var(--color-subtle);
+  transition: color var(--dur-panel) ease;
+}
+.cmp-row:not([data-on]) .cmp-switch [data-side="before"],
+.cmp-row[data-on] .cmp-switch [data-side="after"] {
+  color: var(--color-fg);
+}
+.cmp-toggle {
+  position: absolute;
+  inset: -0.25rem;
+  border-radius: var(--radius-panel);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cmp-toggle:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.cmp-pair {
+  grid-area: pair;
+  position: relative;
+  display: grid;
+  perspective: 1100px;
+}
+.cmp-face {
+  display: flex;
+  gap: 0.6rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-panel);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.cmp-before {
+  border: 1px dashed var(--color-line-strong);
+  background: rgb(255 255 255 / 0.025);
+  color: var(--color-muted);
+}
+.cmp-before svg {
+  color: var(--color-danger-text, #ff8a80);
+  opacity: 0.85;
+}
+.cmp-after {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgb(0 209 255 / 0.45);
+  background:
+    linear-gradient(160deg, rgb(30 91 255 / 0.22), rgb(122 39 255 / 0.1) 70%),
+    var(--color-raised);
+  color: var(--color-fg);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    0 0 0 4px rgb(0 209 255 / 0.04),
+    0 18px 40px -22px rgb(0 209 255 / 0.6),
+    7px 7px 0 -1px rgb(122 39 255 / 0.12);
+}
+/* Light edge: a sheen crosses the glass once as the row turns. */
+.cmp-glass {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 32%, rgb(255 255 255 / 0.11) 46%, transparent 60%);
+  opacity: 0;
+  transform: translate3d(-45%, 0, 0);
+  transition:
+    opacity var(--dur-panel) ease,
+    transform var(--dur-settle) var(--ease-out);
+  pointer-events: none;
+}
+.cmp-row[data-on] .cmp-glass {
+  opacity: 1;
+  transform: translate3d(45%, 0, 0);
+}
+.cmp-link {
+  display: none;
+}
+
+/* Phones: the pair is one card that flips over (stacked faces). */
+@media (max-width: 47.99rem) {
+  .cmp-pair > * {
+    grid-area: 1 / 1;
+  }
+  .cmp-pair {
+    transform-style: preserve-3d;
+    transform: translate3d(var(--shift), 0, 0) rotateZ(var(--tilt)) rotateY(0deg);
+    transition: transform 720ms var(--ease-in-out);
+  }
+  .cmp-row[data-on] .cmp-pair {
+    transform: translate3d(0, 0, 0) rotateZ(0deg) rotateY(180deg);
+  }
+  .cmp-after {
+    transform: rotateY(180deg);
+  }
+}
+
+/* The cable: hairline, lit in the brand gradient down to the last row that has turned. */
+.cmp-cable {
+  position: absolute;
+  left: calc(0.75rem - 0.5px);
+  top: var(--cable-top, 0px);
+  height: var(--cable-h, 0px);
+  width: 1px;
+  background: var(--color-line-strong);
+  pointer-events: none;
+}
+.cmp-cable-lit {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -0.5px;
+  width: 2px;
+  transform-origin: top;
+  transform: scaleY(var(--cmp-p, 0));
+  background: linear-gradient(180deg, #00d1ff, #1e5bff 55%, #7a27ff);
+  box-shadow: 0 0 10px rgb(0 209 255 / 0.45);
+  transition: transform 720ms var(--ease-in-out);
+}
+.cmp-cable-head {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border-radius: 999px;
+  background: #bff3ff;
+  box-shadow: 0 0 12px 3px rgb(0 209 255 / 0.7);
+  opacity: var(--cmp-on, 0);
+  transform: translate3d(0, calc(var(--cable-h, 0px) * var(--cmp-p, 0)), 0);
+  transition:
+    transform 720ms var(--ease-in-out),
+    opacity var(--dur-panel) ease;
+}
+.cmp-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 1.5rem;
+  padding-left: 2.25rem;
+}
+
+@media (min-width: 48rem) {
+  .cmp-head,
+  .cmp-row {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(8rem, 12rem) minmax(0, 1fr) 4rem minmax(0, 1fr);
+    grid-template-areas: none;
+    column-gap: 1rem;
+    align-items: center;
+  }
+  .cmp-head {
+    margin-bottom: 0.9rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--color-subtle);
+  }
+  .cmp-head > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .cmp-head-after {
+    color: var(--color-accent-text);
+  }
+  .cmp-node {
+    grid-area: auto;
+  }
+  .cmp-aspect {
+    grid-area: auto;
+    font-size: 1rem;
+  }
+  .cmp-switch,
+  .cmp-toggle,
+  .cmp-hint {
+    display: none;
+  }
+  .cmp-rows {
+    gap: 0.85rem;
+  }
+  /* The pair spreads over the last three columns: Antes, the arrow, Con SYDANEX. */
+  .cmp-pair {
+    grid-column: 3 / span 3;
+    grid-area: auto / 3 / auto / span 3;
+    grid-template-columns: minmax(0, 1fr) 4rem minmax(0, 1fr);
+    column-gap: 1rem;
+    align-items: stretch;
+    perspective: 1300px;
+  }
+  .cmp-face {
+    padding: 1rem 1.2rem;
+    font-size: 1rem;
+    transition:
+      transform 820ms var(--ease-in-out),
+      opacity var(--dur-morph) ease,
+      filter var(--dur-morph) ease,
+      border-color var(--dur-morph) ease,
+      box-shadow var(--dur-morph) ease;
+  }
+  .cmp-before {
+    transform: translate3d(var(--shift), 0, 0) rotateZ(var(--tilt));
+    transform-origin: right center;
+  }
+  .cmp-row[data-on] .cmp-before {
+    transform: translate3d(0, 0, -36px) rotateY(18deg) rotateZ(var(--tilt));
+    opacity: 0.78;
+    filter: grayscale(1);
+  }
+  /* "Con SYDANEX" waits turned away (still readable), then swings forward and lights up. */
+  .cmp-after {
+    transform-origin: left center;
+    transform: rotateY(-34deg) translate3d(0, 0, -40px);
+    opacity: 0.55;
+    filter: grayscale(0.7);
+    border-color: var(--color-line-strong);
+    box-shadow: none;
+  }
+  .cmp-row[data-on] .cmp-after {
+    transform: rotateY(0deg) translate3d(0, 0, 0);
+    opacity: 1;
+    filter: none;
+    border-color: rgb(0 209 255 / 0.45);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.16),
+      0 0 0 4px rgb(0 209 255 / 0.04),
+      0 18px 40px -22px rgb(0 209 255 / 0.6),
+      7px 7px 0 -1px rgb(122 39 255 / 0.14);
+  }
+  .cmp-link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+  }
+  .cmp-link-line {
+    position: absolute;
+    left: 0;
+    right: 0.4rem;
+    top: 50%;
+    height: 1px;
+    background: var(--color-line-strong);
+    overflow: hidden;
+  }
+  .cmp-link-line::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, #00d1ff, #7a27ff);
+    transform-origin: left;
+    transform: scaleX(0);
+    transition: transform var(--dur-morph) var(--ease-out);
+  }
+  .cmp-row[data-on] .cmp-link-line::after {
+    transform: scaleX(1);
+  }
+  .cmp-link-arrow {
+    position: relative;
+    color: var(--color-n-9);
+    transition:
+      color var(--dur-panel) ease,
+      transform var(--dur-morph) var(--ease-out);
+  }
+  .cmp-row[data-on] .cmp-link-arrow {
+    color: var(--color-accent);
+    transform: translateX(3px);
+  }
+  .cmp-cable {
+    left: calc(1.25rem - 0.5px);
+  }
+  .cmp-foot {
+    padding-left: 3.5rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cmp-pair,
+  .cmp-row[data-on] .cmp-pair,
+  .cmp-before,
+  .cmp-row[data-on] .cmp-before,
+  .cmp-after,
+  .cmp-row[data-on] .cmp-after {
+    transform: none;
+  }
+  .cmp-face {
+    backface-visibility: visible;
+    -webkit-backface-visibility: visible;
+  }
+  .cmp-glass {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) and (max-width: 47.99rem) {
+  .cmp-after {
+    opacity: 0;
+  }
+  .cmp-row[data-on] .cmp-after {
+    opacity: 1;
+  }
+  .cmp-row[data-on] .cmp-before {
+    opacity: 0;
+  }
+}
+
+/*
+ * Module map depth: the tiles float above the cable plane (translateZ) and the plane leans with the
+ * scroll (registered custom property on a view timeline) plus a fine pointer (--map-rx/ry from JS).
+ * Flat with reduced motion or "Pausar movimiento".
+ */
+@property --scroll-rx {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.system-map {
+  perspective: 1600px;
+}
+.map-plane {
+  transform-style: preserve-3d;
+  transform: rotateX(calc(var(--scroll-rx) + var(--map-rx, 0deg))) rotateY(var(--map-ry, 0deg));
+}
+/* preserve-3d makes the list the nodes' containing block, so it must span the whole map. */
+.map-nodes {
+  position: absolute;
+  inset: 0;
+}
+.map-nodes,
+.map-nodes > li {
+  transform-style: preserve-3d;
+}
+.map-nodes > li {
+  transform: translateZ(28px);
+}
+/* Glass tiles: a lit top edge, a faint inner sheen and a soft drop to the plane below. */
+.node-tile {
+  background:
+    linear-gradient(165deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.01) 55%),
+    var(--color-raised);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    0 14px 26px -16px rgb(0 0 0 / 0.85),
+    0 0 0 1px rgb(255 255 255 / 0.02);
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .map-plane {
+      animation: map-tilt linear both;
+      animation-timeline: view();
+      animation-range: entry 0% exit 100%;
+    }
+    .demo-device-screen {
+      animation: device-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 32%;
+    }
+  }
+}
+@keyframes map-tilt {
+  from {
+    --scroll-rx: 12deg;
+  }
+  40%,
+  62% {
+    --scroll-rx: 0deg;
+  }
+  to {
+    --scroll-rx: -9deg;
+  }
+}
+[data-motion-paused] .map-plane,
+[data-motion-paused] .demo-device-screen {
+  animation: none;
+}
+
+/* Demo device panel (DeviceFrame.tsx): wide screens only; phones keep the plain layout. */
+@media (min-width: 48rem) {
+  .demo-device {
+    position: relative;
+    perspective: 1800px;
+  }
+  .demo-device-plate {
+    position: absolute;
+    inset: 0;
+    border-radius: calc(var(--radius-panel) + 8px);
+    border: 1px solid rgb(122 39 255 / 0.26);
+    background: linear-gradient(160deg, rgb(30 91 255 / 0.09), rgb(122 39 255 / 0.06));
+    transform: translate3d(calc(12px + var(--plate-x, 0px)), calc(16px + var(--plate-y, 0px)), 0);
+  }
+  .demo-device-screen {
+    position: relative;
+    border-radius: calc(var(--radius-panel) + 8px);
+    border: 1px solid var(--color-line-strong);
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / 0.035), rgb(255 255 255 / 0.01) 40%),
+      var(--color-bg);
+    padding: clamp(1.25rem, 0.5rem + 2vw, 2.25rem);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.09),
+      0 50px 90px -50px rgb(0 0 0 / 0.9),
+      0 0 0 1px rgb(0 209 255 / 0.05);
+    transform-origin: 50% 0;
+  }
+}
+@keyframes device-in {
+  from {
+    transform: rotateX(13deg) translate3d(0, 36px, -40px);
+  }
+  to {
+    transform: none;
+  }
+}
+@media (max-width: 47.99rem) {
+  .demo-device-screen {
+    animation: none !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-nodes > li {
+    transform: none;
   }
 }

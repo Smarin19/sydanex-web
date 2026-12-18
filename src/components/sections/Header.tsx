@@ -105,7 +105,8 @@ export function Header({ home = true }: Props) {
             >
               <WhatsappLogo size={22} weight="regular" aria-hidden />
             </a>
-            <BookingButton icon={false} className="min-h-11 px-4 text-step--1" />
+            {/* Phones: no header CTA (research 05); the hero CTA and then the sticky bar carry it. */}
+            <BookingButton icon={false} className="hidden min-h-11 px-4 text-step--1 md:inline-flex" />
             <button
               ref={toggle}
               type="button"

@@ -279,6 +279,7 @@ export function DaySimulator() {
       </p>
 
       {done && <Summary before={before} after={after} />}
+
     </div>
   );
 }

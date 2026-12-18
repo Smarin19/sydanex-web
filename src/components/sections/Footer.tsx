@@ -11,7 +11,7 @@ export function Footer({ home = true }: { home?: boolean }) {
   const href = (hash: string) => (home ? hash : withBase(`/${hash}`));
   return (
     <footer className="border-t border-line bg-bg pb-24 md:pb-0">
-      <div className="container-page grid gap-12 py-16 md:grid-cols-12 md:py-20">
+      <div className="container-page grid gap-8 py-10 md:grid-cols-12 md:gap-12 md:py-20">
         <div className="md:col-span-5">
           <Logo variant="full" />
           <p className="mt-6 text-step-0 text-muted">{f.tagline}</p>

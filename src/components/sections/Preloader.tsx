@@ -6,8 +6,9 @@ import { withBase } from "@/lib/base-path";
 import { onHeroReady, signalIntroDone } from "@/lib/intro";
 import { dur, ease } from "@/lib/motion";
 
-const MIN_MS = 750;
-const MAX_MS = 1150;
+/** On screen at least this long so it never flashes, and never longer than MAX_MS (research 05: <= 1 s). */
+const MIN_MS = 520;
+const MAX_MS = 780;
 /** The headline starts this long after the S takes off, so the two read as one gesture. */
 const HANDOFF_MS = 150;
 const SESSION_KEY = "sx-intro";
@@ -15,10 +16,11 @@ const SESSION_KEY = "sx-intro";
 /**
  * The S draws itself while the page gets ready (fonts + the hero's first frame), then travels into
  * the header logo (shared element: the same mark, measured and flown with one transform) while the
- * backdrop dissolves and the headline starts its masked reveal. At least 0.75s so it never flashes,
- * at most 1.15s so it never blocks; the whole hand-off settles in about 1.8s. Skipped on repeat visits
- * in the session and with reduced motion (decided before first paint by the inline script in
- * layout.tsx). The content underneath is always in the HTML.
+ * backdrop dissolves over the page. At least 0.52s so it never flashes, at most 0.78s so it never
+ * blocks (the page is readable under it by about 1s). Once per session (sessionStorage), skipped with
+ * reduced motion (both decided before first paint by the inline script in layout.tsx), and skippable
+ * by tap, click or any key. The hero underneath is painted from the first frame and never hidden, so
+ * the headline stays the LCP element.
  */
 export function Preloader({ line }: { line: string }) {
   const [state, setState] = useState<"show" | "exit" | "gone">("show");
@@ -90,9 +92,12 @@ export function Preloader({ line }: { line: string }) {
       check();
     });
     const cap = window.setTimeout(exit, MAX_MS);
+    const skip = () => exit();
+    window.addEventListener("keydown", skip, { once: true });
     return () => {
       off();
       window.clearTimeout(cap);
+      window.removeEventListener("keydown", skip);
       html.style.removeProperty("overflow");
     };
   }, []);

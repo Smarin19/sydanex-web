@@ -1,37 +1,37 @@
 /**
- * Client logo slots shown under the hero.
+ * Client logos in the first screen ("Han confiado en nuestro equipo").
  *
- * How to add a real client:
- *   1. Get WRITTEN permission to show their logo.
- *   2. Put a monochrome SVG in /public/clients/ (e.g. /public/clients/ferreteria-x.svg),
- *      drawn in a single light color (#E8EBF4) so it reads on the dark background.
- *   3. Replace one placeholder below with { name, logo: "/clients/ferreteria-x.svg", url, permission: true }.
+ * The files in /public/clients/ are light monochrome versions (#E8EBF4 on transparent) built from
+ * the originals in references/clients/ by `node scripts/generate-client-logos.mjs`. The originals
+ * are never edited.
  *
- * Entries with permission: false are never rendered. Placeholders render as "Tu empresa aquí" slots;
- * delete them as real logos arrive (or set `showPlaceholders` to false to hide every empty slot).
+ * To add a client: put the raw logo in references/clients/, add it to the script, run it, and add an
+ * entry here with the aspect ratio the script prints. Only companies the team actually worked for.
  */
 export type ClientLogo = {
+  /** Company name, also the image alt text. */
   name: string;
-  /** Path inside /public, starting with "/". Leave empty for placeholders. */
-  logo: string;
-  /** Optional link to the client's site or to their case study. */
-  url?: string;
-  /** Written permission to display the logo. Never set true without it. */
-  permission: boolean;
-  placeholder?: boolean;
+  /** File name in /public/clients/ without extension (.webp + .png fallback). */
+  slug: string;
+  /** Width / height of the trimmed logo, so every logo gets the same optical size. */
+  aspect: number;
 };
 
-export const showPlaceholders = true;
-
 export const clients: ClientLogo[] = [
-  { name: "Espacio para cliente 1", logo: "", permission: true, placeholder: true },
-  { name: "Espacio para cliente 2", logo: "", permission: true, placeholder: true },
-  { name: "Espacio para cliente 3", logo: "", permission: true, placeholder: true },
-  { name: "Espacio para cliente 4", logo: "", permission: true, placeholder: true },
-  { name: "Espacio para cliente 5", logo: "", permission: true, placeholder: true },
-  { name: "Espacio para cliente 6", logo: "", permission: true, placeholder: true },
+  { name: "Pickkon", slug: "pickkon", aspect: 3.494 },
+  { name: "Seguros Venezuela", slug: "seguros-venezuela", aspect: 1.95 },
+  { name: "Spatium", slug: "spatium", aspect: 2.913 },
+  { name: "Adonai Gourmet", slug: "adonai-gourmet", aspect: 3.075 },
+  { name: "Vivero Marinela", slug: "vivero-marinela", aspect: 2.163 },
+  { name: "Marinela Colonial Restaurante", slug: "marinela-colonial", aspect: 0.944 },
+  { name: "SIV Soluciones Industriales del Valle", slug: "siv", aspect: 2.506 },
 ];
 
-export function visibleClients(): ClientLogo[] {
-  return clients.filter((c) => c.permission && (showPlaceholders || !c.placeholder));
+/**
+ * Display height (px) for a logo at a given base height: equal ink area for every logo (wide
+ * wordmarks shorter, compact marks taller), clamped so none dominates.
+ */
+export function logoHeight(aspect: number, base: number): number {
+  const h = base * Math.sqrt(2.5 / aspect);
+  return Math.round(Math.min(base * 1.35, Math.max(base * 0.78, h)));
 }

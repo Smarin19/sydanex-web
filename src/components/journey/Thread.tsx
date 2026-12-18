@@ -23,8 +23,8 @@ import { gsap } from "@/lib/gsap";
 type Node = { x: number; y: number; id?: string };
 type Geometry = { w: number; h: number; d: string; total: number; nodes: Node[]; end: Node | null };
 
-/** Sections the thread visits, in page order; chapters plus two weave points in "Quiénes somos". */
-const STOPS = ["inicio", "dolores", "sistema", "demo", "proyectos", "nosotros", "contacto"] as const;
+/** Sections the thread visits, in page order: one stop per chapter. */
+const STOPS = ["inicio", "dolores", "demo", "proceso", "nosotros", "preguntas", "contacto"] as const;
 const COMET = 200;
 
 export function Thread() {
