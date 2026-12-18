@@ -11,6 +11,10 @@ their code. Phase 1 restores v1 and adds interactivity and a short booking flow;
 
 - Colour: navy scale `n-1..n-12` (`#0a0f1f` background), one action blue `#1e5bff`, cyan accent
   `#00d1ff` for live things (flows, selection, focus). Tokens live in `src/styles/globals.css`.
+  Checked against the 2026-12-18 brand board: primary `#0A0F1F`, secondary `#1E5BFF`, accent `#7A27FF`,
+  support `#00D1FF`, neutral `#F5F7FF` are exactly the site tokens (bg/n-1, action, violet, accent, fg).
+  The S isotype is the official raster (`public/brand/isotipo-s*.{png,webp}`, from
+  `references/brand/isotipo-s-official.png` via `scripts/generate-icons.mjs`); never redraw it.
 - Type: Hubot Sans (display, wide), Mona Sans (text), Martian Mono (small labels). Fluid steps
   `text-step--2 .. text-step-5`; body never below 16px on phones.
 - Radius 6px controls, 10px panels. Sections are separated by 1px lines, no cards-in-cards.

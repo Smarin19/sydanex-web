@@ -107,6 +107,9 @@ export function Thread() {
         if (node !== lastNode) {
           // The pulse just reached a chapter dot on the way down: that dot lights (one soft ring).
           if (lastNode !== -1 && node > lastNode) ringAt(node);
+          // The backdrop lights the constellation nearest to this chapter dot.
+          const stop = nodesRef.current[node]?.id;
+          if (lastNode !== -1 && stop) window.dispatchEvent(new CustomEvent("sx:chapter", { detail: stop }));
           lastNode = node;
           g.querySelectorAll<SVGCircleElement>("circle").forEach((c, i) => {
             c.dataset.state = i < node ? "past" : i === node ? "current" : "next";

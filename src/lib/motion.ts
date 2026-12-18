@@ -86,6 +86,10 @@ export const stagger = { base: 50, strong: 90, flow: 110 } as const;
 export const spring = {
   ui: { type: "spring", duration: 0.4, bounce: 0 },
   magnetic: { stiffness: 240, damping: 18, mass: 0.5 },
+  /** Pointer-driven tilt and lift of the founder cards: critically damped, ~0.33s response. */
+  tilt: { stiffness: 220, damping: 24, mass: 0.6 },
+  /** The card flip: a physical turn, so a touch of bounce (Apple's rotation spring, damping ~0.8). */
+  flip: { type: "spring", visualDuration: 0.5, bounce: 0.18 },
 } as const;
 
 /**

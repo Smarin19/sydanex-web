@@ -4,10 +4,13 @@
  *
  * - position.xy: chaos "home" in [-1, 1], scaled by uChaosHalf around uChaosCenter
  * - aTarget.xy: point on the S, normalized by the mark height; aTarget.z: 1 on the folded tails
+ * - aColor: the official isotype's own pixel colour at that target (sRGB)
  * - aSeed: per-particle randomness
+ * - uRest: 0..1 crossfade to the official raster once converged (particles fade out)
  */
 export const vertexShader = /* glsl */ `
 uniform float uTime;
+uniform float uRest;
 uniform float uProgress;
 uniform vec2 uMarkCenter;
 uniform float uMarkScale;
@@ -17,12 +20,11 @@ uniform vec3 uPointer;
 uniform vec4 uTextRect;
 uniform float uPixelRatio;
 uniform float uSize;
-uniform vec3 uBlue;
-uniform vec3 uViolet;
 uniform vec3 uChaos;
 
 attribute vec3 aTarget;
 attribute vec4 aSeed;
+attribute vec3 aColor;
 
 varying vec3 vColor;
 varying float vAlpha;
@@ -73,15 +75,15 @@ void main() {
   float size = mix(uSize * (0.55 + aSeed.y * 1.15), uSize * (0.92 + aSeed.y * 0.22), p);
   gl_PointSize = size * uPixelRatio;
 
-  // Brand gradient along the mark diagonal: blue top-right, violet bottom-left.
-  vec3 brand = mix(uBlue, uViolet, g) * mix(1.0, 0.6, aTarget.z);
+  // The official mark's own colours: cyan → blue → violet, dark indigo on the folds.
+  vec3 brand = aColor;
   vec3 grey = uChaos * (0.75 + aSeed.z * 0.5);
   vColor = mix(grey, brand, smoothstep(0.15, 0.95, p));
 
   // Keep the copy readable: chaos fades where it would sit behind the text.
   float clear = smoothstep(-24.0, 90.0, sdBox(pos, uTextRect));
   float chaosAlpha = (0.32 + aSeed.z * 0.4) * mix(0.18, 1.0, clear);
-  vAlpha = mix(chaosAlpha, 0.96, p);
+  vAlpha = mix(chaosAlpha, 0.96, p) * (1.0 - uRest);
 }
 `;
 

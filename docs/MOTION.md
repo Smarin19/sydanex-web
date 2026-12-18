@@ -54,10 +54,12 @@ between scenes. Each scene started on its own trigger.
 | `dur.flight` | 640ms | S to header, pulse flights (scaled by distance, clamped 420 to 860ms) |
 | `dur.reveal` | 800ms | Chapter heading reveals |
 | `dur.settle` | 1200ms | Beam draw-on |
-| `stagger.base` / `--stagger` | 50ms | Lists, builder tags, preloader strokes |
+| `stagger.base` / `--stagger` | 50ms | Lists, builder tags |
 | `stagger.strong` | 90ms | Headline lines (first-run waves) |
 | `stagger.flow` | 110ms | Modules lighting along their flows after a pain pick |
 | `spring.magnetic` | stiffness 240, damping 18, mass 0.5 | Magnetic CTA (pointer-driven, interruptible) |
+| `spring.tilt` | stiffness 220, damping 24, mass 0.6 | Founder cards: pointer tilt, lift and press (critically damped, ~0.33s) |
+| `spring.flip` | visualDuration 0.5s, bounce 0.18 | Founder card flip (a physical turn, a touch of bounce) |
 | `PULSE_LINE` | 0.58 of the viewport | Where the thread's pulse rides; chapter entrances fire on the same line |
 
 GSAP receives the exact same curves through `gsapEase.*`, a cubic-bezier solver in `motion.ts`, so
@@ -79,6 +81,49 @@ GSAP no longer uses look-alike `expo.out` or `power2` curves. Scrubbed tweens us
 | 10 | "Agendar cita" tapped | Desktop: the dialog scales out of the tapped button (origin-aware) and closes back toward it (Esc animates too). Phone: vaul sheet on the drawer curve | Booking | 300ms in / 170ms out; vaul 500ms drawer |
 | 11 | Booking sent | The confirmation flies to the header pill once the sheet or dialog is gone (inline: right away). The pill rings and rests on "Cita lista" | Header pill | flight; ring 600ms |
 | 12 | Chapter index / mobile strip / progress | Same tokens: 200ms out labels, 260ms strip, scroll-timeline progress | n/a | micro, panel |
+
+## 3b. Founder cards ("cartas de presentación")
+
+- **Entrance**: GSAP `from` per card when the pulse reaches the "Quiénes somos" dot (on phones, when
+  each card enters the screen): y 72px, rotateX 18°, z -40px, opacity 0, origin bottom centre,
+  `dur.reveal` 800ms, `gsapEase.out`, `stagger.strong` 90ms between cards. Reverses on scroll up.
+- **Tilt / lift / press**: Motion springs on `spring.tilt`; only transform and opacity move. The
+  glow follows the pointer on the same spring. Fine pointers only.
+- **Flip**: `spring.flip` on rotateY; the face under the pointer is inert while hidden.
+- Reduced motion: no entrance, tilt or lift; the flip is a 140ms crossfade.
+- The back face centres its content block in the free height, so both backs stay balanced.
+
+## 3c. Backdrop: the living background (`components/backdrop/Backdrop.tsx`)
+
+- **Layer**: one fixed `<canvas>` (2D) at `z-index: -1` (under in-flow content, over the html navy),
+  `pointer-events: none`, DPR capped at 2. Two CSS radial glows (blue top-left, violet bottom-right)
+  drift with the page on a scroll timeline (compositor only, `@supports (animation-timeline)`). A
+  static SVG-noise grain at 7% kills gradient banding.
+- **Constellations**: sparse twinkling stars plus 5 to 14 fixed clusters (4 to 7 nodes, joined by a
+  minimum spanning tree). Each cluster scrolls at its own parallax depth (0.16 to 0.42 of the scroll)
+  and wraps off-screen; a slow sine drift keeps them alive. Fewer nodes on phones (area based).
+- **Pointer** (fine pointers): stars within 180px brighten and nearby ones connect, on a spring-like
+  lerp (0.12/frame) so it never snaps.
+- **El hilo**: `Thread` dispatches `sx:chapter` when its pulse reaches a chapter dot. The backdrop
+  takes that dot's position (`getThread().point`), finds the nearest on-screen constellation, re-roots
+  its tree at the closest node and runs a bright front along the edges hop by hop (2.2s), with a fading
+  cyan line from the dot into the stars.
+- **Dim**: 50% behind text-heavy chapters (comparison, pricing, FAQ, contact), eased.
+- **Light waves** (`<LightWave />`): fibre bundles of thin blue→violet→cyan strokes with two wide soft
+  strokes for glow (no filters), at the hero bottom and before Contact; the SVG drifts ±3% over 28s
+  (34s flipped) on the compositor.
+- **Stops**: tab hidden, "Pausar movimiento" and reduced motion stop the loop; reduced motion draws one
+  static frame (no drift, twinkle, parallax, waves or glow travel).
+
+## 3d. Official isotype in motion
+
+- The S is the official raster everywhere (`<LogoMark />`, generated sizes in `public/brand`).
+- **Intro**: the PNG is revealed by a diagonal wipe from the violet foot to the cyan tip (620ms
+  in-out, a 3px blur resolving), a brand glow (900ms out) and one light sheen masked to the mark;
+  then the same element flies into the header as before.
+- **Hero**: particle targets and colours are sampled from the official PNG's opaque pixels. As the
+  damped scroll progress goes from 0.93 to 1, the cloud crossfades (shared `inOut` curve) to the real
+  PNG placed on the same box; scroll-linked, so it reverses exactly on the way up.
 
 ## 4. Rules kept
 

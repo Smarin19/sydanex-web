@@ -1,48 +1,38 @@
-import { useId } from "react";
-import { MARK_VIEWBOX, MARK_H, MARK_W, markPaths } from "./mark-geometry";
+import { withBase } from "@/lib/base-path";
+import { MARK_PX, MARK_SOURCES } from "./mark-assets";
 
 type Props = {
   className?: string;
   /** Accessible name. Omit when the mark sits next to visible text (it becomes decorative). */
   title?: string;
+  /** Rendered width hint for the browser's source pick (CSS length). */
+  sizes?: string;
+  loading?: "eager" | "lazy";
 };
 
-/** The SYDANEX "S": two folded ribbons, blue #1E5BFF to violet #7A27FF. */
-export function LogoMark({ className, title }: Props) {
-  const id = useId().replace(/:/g, "");
-  const grad = `mk-g-${id}`;
-  const shadeA = `mk-a-${id}`;
-  const shadeB = `mk-b-${id}`;
+const srcSet = MARK_SOURCES.map(({ name, w }) => `${withBase(`/brand/${name}.webp`)} ${w}w`).join(", ");
+
+/**
+ * The SYDANEX "S": the official isotype raster (references/brand/isotipo-s-official.png), trimmed and
+ * resized only (scripts/generate-icons.mjs). Lossless WebP sources, PNG fallback. Size it with a
+ * height class (`h-8 w-auto`); width and height attributes reserve the aspect ratio (no layout shift).
+ */
+export function LogoMark({ className, title, sizes = "64px", loading = "eager" }: Props) {
   return (
-    <svg
-      viewBox={MARK_VIEWBOX}
-      className={className}
-      role={title ? "img" : undefined}
-      aria-label={title}
+    // eslint-disable-next-line @next/next/no-img-element -- static export, pre-sized sources
+    <img
+      data-mark=""
+      src={withBase("/brand/isotipo-s.png")}
+      srcSet={srcSet}
+      sizes={sizes}
+      width={MARK_PX.width}
+      height={MARK_PX.height}
+      alt={title ?? ""}
       aria-hidden={title ? undefined : true}
-      focusable="false"
-    >
-      <defs>
-        <linearGradient id={grad} gradientUnits="userSpaceOnUse" x1={MARK_W} y1="0" x2="0" y2={MARK_H}>
-          <stop offset="0" stopColor="#1E5BFF" />
-          <stop offset="1" stopColor="#7A27FF" />
-        </linearGradient>
-        {/* The folded tails read as the back of the ribbon: darker where they tuck under. */}
-        <linearGradient id={shadeA} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="68" y2="0">
-          <stop offset="0" stopColor="#0A0F1F" stopOpacity="0.18" />
-          <stop offset="1" stopColor="#0A0F1F" stopOpacity="0.6" />
-        </linearGradient>
-        <linearGradient id={shadeB} gradientUnits="userSpaceOnUse" x1={MARK_W} y1="0" x2="32" y2="0">
-          <stop offset="0" stopColor="#0A0F1F" stopOpacity="0.18" />
-          <stop offset="1" stopColor="#0A0F1F" stopOpacity="0.6" />
-        </linearGradient>
-      </defs>
-      <path d={markPaths.spineA} fill={`url(#${grad})`} />
-      <path d={markPaths.spineA} fill={`url(#${shadeA})`} />
-      <path d={markPaths.spineB} fill={`url(#${grad})`} />
-      <path d={markPaths.spineB} fill={`url(#${shadeB})`} />
-      <path d={markPaths.topBand} fill={`url(#${grad})`} />
-      <path d={markPaths.bottomBand} fill={`url(#${grad})`} />
-    </svg>
+      decoding="async"
+      loading={loading}
+      draggable={false}
+      className={className}
+    />
   );
 }

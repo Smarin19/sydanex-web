@@ -1,6 +1,8 @@
+import { useId } from "react";
+
 /**
- * "SYDANEX" drawn as geometric strokes (cap height 20, stroke 3.6). The A is a blue Λ without crossbar.
- * Reconstruction of the brand board lettering; replace with the official vector when available.
+ * "SYDANEX" drawn as geometric strokes (cap height 20, stroke 3.6). The A is a Λ without crossbar,
+ * lit with the board's blue → cyan gradient. Reconstruction of the brand board lettering.
  */
 const SW = 3.6;
 
@@ -13,6 +15,16 @@ const letters = {
   X: "M160.2 -1L182.2 21M182.2 -1L160.2 21",
 };
 const LAMBDA = "M81.6 21.5L92.6 3.5L103.6 21.5";
+/** Blue at the left foot, cyan at the right foot (as on the board). */
+const LAMBDA_STOPS = [
+  [0, "#1E5BFF"],
+  [0.55, "#1594FF"],
+  [1, "#00D1FF"],
+] as const;
+const lambdaGradient = (id: string) =>
+  `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="81.6" y1="21.5" x2="103.6" y2="3.5">` +
+  LAMBDA_STOPS.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join("") +
+  `</linearGradient>`;
 
 export const WORDMARK_VIEWBOX = "0 0 182.2 20";
 
@@ -21,15 +33,24 @@ export function wordmarkSvg(color = "#F5F7FF"): string {
   const stroke = `fill="none" stroke-width="${SW}" stroke-linejoin="miter" stroke-miterlimit="8"`;
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${WORDMARK_VIEWBOX}">` +
+    `<defs>${lambdaGradient("l")}</defs>` +
     `<path d="${Object.values(letters).join("")}" stroke="${color}" ${stroke}/>` +
-    `<path d="${LAMBDA}" stroke="#1E5BFF" ${stroke}/>` +
+    `<path d="${LAMBDA}" stroke="url(#l)" ${stroke}/>` +
     `</svg>`
   );
 }
 
 export function Wordmark({ className }: { className?: string }) {
+  const id = `wm-l-${useId().replace(/:/g, "")}`;
   return (
     <svg viewBox={WORDMARK_VIEWBOX} className={className} aria-hidden focusable="false">
+      <defs>
+        <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="81.6" y1="21.5" x2="103.6" y2="3.5">
+          {LAMBDA_STOPS.map(([o, c]) => (
+            <stop key={o} offset={o} stopColor={c} />
+          ))}
+        </linearGradient>
+      </defs>
       <path
         d={Object.values(letters).join("")}
         fill="none"
@@ -38,7 +59,7 @@ export function Wordmark({ className }: { className?: string }) {
         strokeLinejoin="miter"
         strokeMiterlimit={8}
       />
-      <path d={LAMBDA} fill="none" stroke="#1E5BFF" strokeWidth={SW} strokeLinejoin="miter" strokeMiterlimit={8} />
+      <path d={LAMBDA} fill="none" stroke={`url(#${id})`} strokeWidth={SW} strokeLinejoin="miter" strokeMiterlimit={8} />
     </svg>
   );
 }

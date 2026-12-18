@@ -24,7 +24,7 @@ export function Hero() {
           aria-hidden
           className="hero-static-mark pointer-events-none absolute bottom-[5%] left-1/2 h-[min(28svh,62vw)] -translate-x-1/2 md:bottom-auto md:left-[76%] md:top-[54%] md:h-[min(60svh,38vw,640px)] md:-translate-y-1/2"
         >
-          <LogoMark className="h-full w-auto" />
+          <LogoMark className="h-full w-auto" sizes="(min-width: 48rem) 30vw, 48vw" loading="lazy" />
         </div>
       }
     >

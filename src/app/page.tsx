@@ -1,3 +1,4 @@
+import { LightWave } from "@/components/backdrop/Backdrop";
 import { Clients } from "@/components/sections/Clients";
 import { StickyBookingBar } from "@/components/booking/StickyBookingBar";
 import { Commitments } from "@/components/sections/Commitments";
@@ -28,6 +29,7 @@ export default function HomePage() {
       <Header />
       <main id="contenido" tabIndex={-1} className="relative outline-none">
         <Hero />
+        <LightWave />
         <Clients />
         <Pains />
         <LiveSystem />
@@ -40,6 +42,7 @@ export default function HomePage() {
         <StackSecurity />
         <Comparison />
         <Faq />
+        <LightWave flip tone="violet" />
         <Contact />
         <Thread />
       </main>

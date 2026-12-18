@@ -43,7 +43,7 @@ export function Clients() {
   const paused = localPause || globalPause;
 
   return (
-    <section aria-labelledby="clientes-title" className="relative border-y border-line bg-bg py-12 md:py-16">
+    <section aria-labelledby="clientes-title" className="relative border-y border-line bg-bg/55 py-12 md:py-16">
       <div className="container-page mb-8 flex items-center justify-between gap-6">
         <h2 id="clientes-title" className="font-sans text-step-0 font-medium text-muted">
           {copy.clients.title}

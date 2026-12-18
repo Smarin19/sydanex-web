@@ -23,3 +23,9 @@ npm-debug.log*
 
 # vercel
 .vercel
+
+# Local Netlify folder
+.netlify
+
+# Local AI agent tooling (Netlify skills installed by netlify init)
+.claude/

@@ -18,13 +18,13 @@ export function Logo({ className, variant = "compact" }: Props) {
       </span>
     );
   }
+  // Proportions of the founders' lockup: no divider, wordmark cap height about 0.22 of the mark.
   return (
-    <span className={cn("inline-flex items-center gap-5 text-fg", className)}>
-      <LogoMark className="h-16 w-auto" />
-      <span aria-hidden className="h-14 w-px bg-n-7" />
-      <span className="inline-flex flex-col gap-2.5">
-        <Wordmark className="h-6 w-auto" />
-        <span className="font-display text-[0.8125rem] font-medium uppercase leading-none tracking-[0.62em] text-n-12 [font-stretch:110%]">
+    <span data-logo-full className={cn("inline-flex items-center gap-[1.15rem] text-fg", className)}>
+      <LogoMark className="h-20 w-auto" />
+      <span className="inline-flex flex-col gap-3">
+        <Wordmark className="h-[1.1rem] w-auto" />
+        <span className="font-display text-[0.75rem] font-normal uppercase leading-none tracking-[0.58em] text-n-11 [font-stretch:110%]">
           Tech Group
         </span>
       </span>

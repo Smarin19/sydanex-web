@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Hubot_Sans, Martian_Mono, Mona_Sans } from "next/font/google";
 import { BookingRoot } from "@/components/booking/BookingRoot";
+import { Backdrop } from "@/components/backdrop/Backdrop";
 import { SmoothScroll } from "@/components/providers/SmoothScroll";
 import { copy, site } from "@/content";
 import { withBase } from "@/lib/base-path";
@@ -60,7 +61,10 @@ export const metadata: Metadata = {
   },
   // Icon URLs are not resolved against metadataBase, so they carry the base path explicitly.
   icons: {
-    icon: [{ url: withBase("/icon.svg"), type: "image/svg+xml" }],
+    icon: [
+      { url: withBase("/icon-32.png"), sizes: "32x32", type: "image/png" },
+      { url: withBase("/icon-192.png"), sizes: "192x192", type: "image/png" },
+    ],
     apple: [{ url: withBase("/apple-touch-icon.png"), sizes: "180x180", type: "image/png" }],
   },
   // Preview deploys set NEXT_PUBLIC_NOINDEX=true so they stay out of search results.
@@ -86,7 +90,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head>
         <script dangerouslySetInnerHTML={{ __html: bootScript }} />
       </head>
-      <body className="bg-bg font-sans text-text antialiased">
+      <body className="font-sans text-text antialiased">
+        <Backdrop />
         <SmoothScroll />
         {children}
         <BookingRoot />

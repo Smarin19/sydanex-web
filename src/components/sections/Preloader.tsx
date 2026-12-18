@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { LogoMark } from "@/components/brand/LogoMark";
-import { MARK_VIEWBOX, markPaths } from "@/components/brand/mark-geometry";
+import { withBase } from "@/lib/base-path";
 import { onHeroReady, signalIntroDone } from "@/lib/intro";
 import { dur, ease } from "@/lib/motion";
 
@@ -43,7 +43,7 @@ export function Preloader({ line }: { line: string }) {
       window.setTimeout(signalIntroDone, HANDOFF_MS);
 
       const src = markRef.current;
-      const dst = document.querySelector<SVGElement>("[data-logo-anchor] svg");
+      const dst = document.querySelector<HTMLElement>("[data-logo-anchor] [data-mark]");
       const a = src?.getBoundingClientRect();
       const b = dst?.getBoundingClientRect();
       if (!src || !a || !b || b.height === 0 || a.height === 0) {
@@ -103,12 +103,10 @@ export function Preloader({ line }: { line: string }) {
     <div className="preloader" data-state={state} aria-hidden="true" onClick={() => exitRef.current()}>
       <div className="flex flex-col items-center gap-7">
         <div ref={markRef} className="preloader-mark relative h-24 md:h-28">
-          <svg viewBox={MARK_VIEWBOX} className="preloader-strokes h-full w-auto overflow-visible">
-            {Object.values(markPaths).map((d) => (
-              <path key={d} d={d} pathLength={1} className="preloader-stroke" />
-            ))}
-          </svg>
-          <LogoMark className="preloader-fill absolute inset-0 h-full w-auto" />
+          {/* The official S reveals with a diagonal sweep (violet foot to cyan tip) over a soft glow. */}
+          <span className="preloader-glow" />
+          <LogoMark className="preloader-fill relative h-full w-auto" sizes="96px" />
+          <span className="preloader-sheen" style={{ "--mark-mask": `url(${withBase("/brand/isotipo-s-256.webp")})` } as React.CSSProperties} />
         </div>
         <p className="preloader-line font-mono text-step--1 tracking-[0.04em] text-muted">{line}</p>
       </div>

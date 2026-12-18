@@ -63,10 +63,10 @@ export const site = {
    * Founders. Photos live in /public/team/ as 4:5 portraits, 800x1000: a .webp plus a .jpg fallback
    * with the same name ("photo" is the path without extension). Empty strings are not rendered;
    * an empty photo shows the monogram placeholder.
-   * TODO(founders): Santiago's photo and both profile URLs.
+   * TODO(founders): both profile URLs.
    */
   people: {
-    santiago: { photo: "", linkedin: "", github: "" },
+    santiago: { photo: "/team/santiago-marin", linkedin: "", github: "" },
     daniel: { photo: "/team/daniel-borrero", linkedin: "", instagram: "" },
   },
   /** ISO date of the last change to the data policy page. Update it whenever that text changes. */
