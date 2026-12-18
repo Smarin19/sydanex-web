@@ -17,7 +17,7 @@ export const es = {
   meta: {
     title: "SYDANEX Tech Group | Software a la medida para pymes",
     description:
-      "CRM, inventario, finanzas y WhatsApp conectados en un sistema hecho a la medida de tu pyme. Primero ves la demo con tus procesos, después decides. Desde Cali, Valle del Cauca.",
+      "Tus clientes, inventario, cuentas y WhatsApp en un solo sistema hecho a la medida de tu pyme (CRM, inventario y finanzas). Primero ves la demo, después decides. Desde Cali, Valle del Cauca.",
     ogAlt: "SYDANEX Tech Group: primero ves tu sistema funcionando, después decides.",
   },
 
@@ -55,9 +55,11 @@ export const es = {
 
   nav: {
     items: [
-      { label: "Soluciones", href: "#dolores" },
+      { label: "Qué hacemos", href: "#dolores" },
       { label: "Demo", href: "#demo" },
       { label: "Cómo trabajamos", href: "#proceso" },
+      /** Price is the most searched-for answer: its own item, straight to "Cómo cobramos". */
+      { label: "Precios", href: "#precios" },
       { label: "Equipo", href: "#nosotros" },
       { label: "Contacto", href: "#contacto" },
     ],
@@ -70,12 +72,13 @@ export const es = {
 
   hero: {
     /** What and for whom, then where: the first trust marker above the headline. */
-    eyebrow: "Software a la medida para pymes",
+    /** The founders' target businesses (contexto.md), so an owner sees their own type at a glance. */
+    eyebrow: "Software a la medida para tiendas, distribuidoras, restaurantes, talleres y empresas de servicios",
     location: "Cali, Valle del Cauca",
     /** Two sentences, rendered on separate lines; the second one is quieter. */
     titleLines: ["Primero ves tu sistema funcionando.", "Después decides."],
-    subtitle:
-      "Diseñamos y construimos tu CRM, inventario, finanzas y WhatsApp en un solo sistema, a la medida de tu operación.",
+    /** Plain words first (research 06): no "CRM" or "operación" on the first screen. */
+    subtitle: "Tus clientes, tu inventario, tus cuentas y tu WhatsApp en un solo sistema. Lo hacemos a la medida de tu negocio.",
     /** The one primary action of the first screen: the booking flow, which ends in WhatsApp. */
     cta: "Agendar cita por WhatsApp",
     /** Under the CTA. Reply time confirmed by the founders (site.whatsappReply). */
@@ -83,14 +86,15 @@ export const es = {
     secondaryCta: "Mira cómo funciona",
     /**
      * Key points: only promises already made in "Cómo trabajamos" (commitments, pricing, process).
-     * Three on phones; the fourth joins on wide screens.
+     * Three on phones; the fourth joins on wide screens. The free first conversation leads; the demo
+     * point goes last because the headline already says it.
      */
     pointsLabel: "Lo que siempre se cumple",
     points: [
+      "La primera conversación (el diagnóstico) no tiene costo.",
+      "Pagas por partes, nunca todo por adelantado.",
+      "El sistema y tus datos quedan a tu nombre.",
       "Ves la demo antes de pagar.",
-      "Pagas por fases, nunca todo por adelantado.",
-      "El código y los datos son tuyos.",
-      "El diagnóstico no tiene costo.",
     ],
     ordered: "Del caos al sistema.",
     canvasLabel:
@@ -126,32 +130,32 @@ export const es = {
     all: "Ver el sistema completo",
     solves: "Lo resuelve",
     connects: "Se conecta con",
-    empty: "Toca uno de estos dolores y aquí aparece el módulo que lo resuelve.",
+    empty: "Toca uno de estos problemas y aquí aparece la parte del sistema que lo resuelve.",
     closing: ["No necesitas otro Excel.", "Necesitas un sistema hecho para cómo trabajas."],
   },
 
   system: {
-    title: "Empieza por lo que más te duele. Lo demás se conecta después.",
+    title: "Empieza por lo que más te urge. Lo demás se suma después.",
     intro:
-      "Arma tu sistema con los módulos que necesitas hoy. Todos comparten la misma información, así que lo que construimos primero no se rehace cuando sumas lo siguiente.",
-    legend: "¿Dónde te duele?",
-    diagramLabel: "Mapa de módulos. Toca un módulo para sumarlo a tu sistema o quitarlo.",
+      "Arma tu sistema con las partes que necesitas hoy. Todas usan la misma información. Así, lo que hacemos primero no se rehace cuando sumas lo siguiente.",
+    legend: "¿Qué quieres resolver primero?",
+    diagramLabel: "Mapa de módulos. Toca una parte para sumarla a tu sistema o quitarla.",
     demoTitle: "Tu demo incluiría",
-    modulesTitle: "Módulos",
-    hint: "Toca los módulos para armar tu sistema y pruébalo con un pedido.",
+    modulesTitle: "Partes del sistema",
+    hint: "Toca las partes del mapa para armar tu sistema y pruébalo con un pedido.",
     builder: {
       title: "Tu sistema",
-      empty: "Elige un dolor o toca los módulos del mapa para armarlo.",
+      empty: "Elige un problema o toca las partes del mapa para armarlo.",
     },
     test: {
       button: "Probar mi sistema",
       title: "Pedido de prueba: 12 bultos de arroz por WhatsApp",
       noWhatsapp: "Sin WhatsApp conectado, este pedido llegaría por llamada y alguien tendría que anotarlo.",
-      done: "{n} módulos reaccionaron solos, sin que nadie copiara un dato.",
+      done: "{n} partes del sistema reaccionaron solas, sin que nadie copiara un dato.",
       reactions: {
         whatsapp: "mensaje recibido y respondido en 1 minuto.",
-        leads: "contacto registrado con su origen.",
-        crm: "cliente creado con su historial.",
+        leads: "contacto guardado, con el canal por donde llegó.",
+        crm: "cliente guardado con su historial.",
         inventario: "12 bultos reservados en bodega.",
         finanzas: "factura #1024 generada.",
         automatizaciones: "recordatorio de pago programado.",
@@ -164,57 +168,61 @@ export const es = {
       include: "En mi sistema",
       close: "Cerrar",
     },
+    /**
+     * `label` keeps the product name (owners search for "CRM" or "ERP"); `detail` is its plain
+     * one-line meaning, shown under the name wherever the module appears (research 06, section 5).
+     */
     modules: {
       whatsapp: {
         label: "WhatsApp",
-        detail: "Atención centralizada",
-        does: "Centraliza las conversaciones de tus clientes en un solo número, con historial completo y un responsable por chat.",
+        detail: "Todos tus chats en un solo número",
+        does: "Todos los chats de tus clientes llegan a un solo número. Cada chat tiene un responsable y queda guardado.",
         example: "Un cliente escribe a las 9 p. m. y su mensaje queda asignado y visible para el equipo al día siguiente.",
       },
       leads: {
         label: "Leads",
-        detail: "Origen y seguimiento",
-        does: "Registra cada contacto con su canal de origen y el estado de la conversación, para que ninguno se quede sin respuesta.",
+        detail: "Personas que preguntan y aún no compran",
+        does: "Anota a cada persona que te escribe, de dónde llegó y en qué va. Así nadie se queda sin respuesta.",
         example: "Ves que esta semana llegaron 12 contactos desde Instagram y que 3 siguen pendientes.",
       },
       crm: {
         label: "CRM",
-        detail: "Clientes y ventas",
-        does: "Concentra clientes, cotizaciones y ventas con su historial, en una sola ficha por cliente.",
+        detail: "Tus clientes y ventas en un solo lugar",
+        does: "Guarda tus clientes, cotizaciones y ventas en una sola ficha por cliente.",
         example: "Abres un cliente y ves qué compró, qué se le cotizó y quién lo atendió.",
       },
       inventario: {
         label: "Inventario",
-        detail: "Existencias por bodega",
-        does: "Controla existencias por bodega y las descuenta automáticamente con cada venta.",
+        detail: "Cuánto hay de cada producto, en cada bodega",
+        does: "Sabes cuánto hay de cada producto en cada bodega. Cada venta lo descuenta solo.",
         example: "Recibes un aviso cuando un producto llega a su mínimo, antes de quedarte sin él.",
       },
       finanzas: {
         label: "Finanzas",
-        detail: "Ingresos, gastos y cartera",
-        does: "Reúne ingresos, gastos y cartera en tiempo real, sin consolidar archivos a fin de mes.",
+        detail: "Lo que entra, lo que sale y lo que te deben",
+        does: "Ingresos, gastos y lo que te deben, siempre al día. Sin juntar archivos a fin de mes.",
         example: "Sabes qué clientes tienen facturas vencidas, desde cuándo y por cuánto.",
       },
       automatizaciones: {
         label: "Automatizaciones",
-        detail: "Tareas repetitivas",
-        does: "Ejecuta seguimientos, cobros y tareas recurrentes a tiempo, y deja registro de cada acción.",
+        detail: "Tareas que el sistema hace solo",
+        does: "El sistema hace a tiempo los cobros, seguimientos y tareas que se repiten. Y deja anotado lo que hizo.",
         example: "Si un cliente lleva 3 días sin responder, el sistema le envía un recordatorio.",
       },
       reportes: {
         label: "Reportes y ERP",
-        detail: "Indicadores de la operación",
-        does: "Convierte la operación en indicadores claros, disponibles en cualquier momento.",
+        detail: "Cómo va tu negocio, en números",
+        does: "Te muestra cómo va el negocio en números claros, cuando quieras verlo.",
         example: "La utilidad del mes sale en un reporte, sin copiar y pegar entre archivos.",
       },
     } satisfies Record<ModuleId, { label: string; detail: string; does: string; example: string }>,
     pains: {
       all: {
         label: "Quiero ver todo el sistema",
-        short: "quiero ordenar toda la operación",
+        short: "quiero ordenar todo el negocio",
         summary: "Así se conecta un sistema completo. En el diagnóstico elegimos por dónde empezar.",
         demo: [
-          "Un recorrido por los módulos que más usaría tu equipo.",
+          "Un recorrido por las partes que más usaría tu equipo.",
           "Tus datos de ejemplo cargados en el sistema.",
           "Un plan por fases con lo primero que conviene construir.",
         ],
@@ -222,11 +230,11 @@ export const es = {
       whatsapp: {
         label: "Pierdo clientes en WhatsApp",
         short: "pierdo clientes en WhatsApp",
-        summary: "Cada conversación se vuelve un lead con responsable y nadie se queda sin respuesta.",
+        summary: "Cada conversación queda con una persona a cargo y nadie se queda sin respuesta.",
         demo: [
-          "Cada chat de WhatsApp entra como un lead con responsable.",
+          "Cada chat de WhatsApp queda guardado, con una persona a cargo.",
           "Un recordatorio automático cuando un cliente lleva horas sin respuesta.",
-          "Un tablero para ver en qué etapa va cada venta.",
+          "Una pantalla para ver en qué va cada venta.",
         ],
       },
       inventario: {
@@ -242,17 +250,17 @@ export const es = {
       excel: {
         label: "Mis números están en Excel",
         short: "mis números están regados en Excel",
-        summary: "Ventas, gastos y cartera en un solo lugar, con el reporte listo cuando lo necesitas.",
+        summary: "Ventas, gastos y lo que te deben en un solo lugar, con el reporte listo cuando lo necesitas.",
         demo: [
           "Ventas, gastos y cuentas por cobrar en un solo lugar.",
           "El reporte de utilidad del mes, sin armarlo a mano.",
-          "La cartera vencida con nombre y fecha.",
+          "Quién te debe y desde cuándo.",
         ],
       },
       manual: {
         label: "Hago todo a mano",
         short: "hago todo a mano",
-        summary: "Lo que hoy depende de la memoria de alguien pasa solo, a tiempo y con registro.",
+        summary: "Lo que hoy depende de la memoria de alguien pasa solo, a tiempo, y queda anotado.",
         demo: [
           "Mensajes de seguimiento que salen solos.",
           "Cotizaciones y cuentas de cobro generadas desde el sistema.",
@@ -265,7 +273,7 @@ export const es = {
   demo: {
     title: "Mira el cambio en un día de trabajo.",
     intro:
-      "El mismo martes en una distribuidora, contado dos veces: como se trabaja hoy y como se trabaja con un sistema conectado. Toca cada momento del día o reprodúcelo completo.",
+      "Un martes en una distribuidora, contado dos veces: hoy, sin sistema, y con SYDANEX. Toca cada momento o mira el día completo.",
     badge: "Ejemplo ilustrativo",
     business: "Distribuidora ficticia, cifras de ejemplo",
     play: "Ver un día completo",
@@ -278,7 +286,7 @@ export const es = {
     worldsLabel: "Versión del día",
     worlds: {
       before: { title: "Hoy, sin sistema", note: "WhatsApp, cuaderno y Excel" },
-      after: { title: "Con SYDANEX", note: "Cada módulo reacciona solo" },
+      after: { title: "Con SYDANEX", note: "Todo se actualiza solo" },
     },
     unseen: "hay cambios",
     swipeHint: "Desliza o toca para comparar",
@@ -290,7 +298,7 @@ export const es = {
     },
     other: "Sin sistema: {value}",
     emptyBefore: "Así arranca el día: un celular, un cuaderno y un Excel.",
-    emptyAfter: "Toca un momento del día y míralo pasar por cada módulo.",
+    emptyAfter: "Toca un momento del día y mira cómo se mueve por todo el sistema.",
     idle: "En espera",
     events: {
       pedido: {
@@ -366,20 +374,20 @@ export const es = {
     /** "Antes, y con SYDANEX", folded into the demo. On phones it follows the demo's world switch. */
     compare: {
       title: "Antes, y con SYDANEX.",
-      intro: "Los mismos procesos que tienes hoy, ordenados en un sistema. Sin promesas de porcentajes: así cambia el trabajo diario.",
-      columns: { aspect: "Proceso", before: "Antes", after: "Con SYDANEX" },
+      intro: "Lo mismo que haces hoy, ordenado en un sistema. Sin promesas de porcentajes: así cambia el trabajo diario.",
+      columns: { aspect: "En tu negocio", before: "Antes", after: "Con SYDANEX" },
       rows: [
-        { aspect: "Clientes y pedidos", before: "En el WhatsApp de quien atendió.", after: "En un CRM, con responsable y etapa." },
-        { aspect: "Inventario", before: "Se cuenta a mano a fin de mes.", after: "Se descuenta con cada venta, por bodega." },
+        { aspect: "Clientes y pedidos", before: "En el WhatsApp de quien atendió.", after: "En un solo lugar, con quién lo atiende y en qué va." },
+        { aspect: "Inventario", before: "Se cuenta a mano a fin de mes.", after: "Se descuenta solo con cada venta, en cada bodega." },
         { aspect: "Números del mes", before: "Tres archivos de Excel que no cuadran.", after: "Un reporte listo, sin copiar y pegar." },
-        { aspect: "Cobros y seguimientos", before: "Dependen de que alguien se acuerde.", after: "Recordatorios automáticos, con registro." },
-        { aspect: "Si alguien falta", before: "Nadie sabe en qué quedó cada cliente.", after: "El historial queda en el sistema." },
-        { aspect: "Cuando creces", before: "Otro Excel y otro grupo de WhatsApp.", after: "Un módulo nuevo que se conecta a lo que ya tienes." },
+        { aspect: "Cobros y seguimientos", before: "Dependen de que alguien se acuerde.", after: "Recordatorios que salen solos, y todo queda anotado." },
+        { aspect: "Si alguien falta", before: "Nadie sabe en qué quedó cada cliente.", after: "Cualquiera del equipo ve en qué quedó cada cliente." },
+        { aspect: "Cuando creces", before: "Otro Excel y otro grupo de WhatsApp.", after: "Una parte nueva que se suma a lo que ya tienes." },
       ],
       source: "Comparación cualitativa. No son métricas medidas.",
       /** Second act of the demo, its own block. Each row turns from "Antes" to "Con SYDANEX" on scroll. */
       headline: "Así cambia tu día a día con SYDANEX.",
-      sub: "Los mismos procesos que ya tienes, antes y después de tener un sistema.",
+      sub: "Lo mismo que haces hoy, antes y después de tener un sistema.",
       hint: "Toca una fila para ver el antes y el después.",
       flip: "Ver {aspect} con SYDANEX",
       unflip: "Ver {aspect} como era antes",
@@ -388,7 +396,7 @@ export const es = {
 
   /** "Cómo trabajamos": process, pricing and commitments in one section. */
   process: {
-    nav: "Cómo trabajamos",
+    nav: "Cómo trabajamos y precios",
     title: "Sabes qué recibes, cuándo y cuánto cuesta en cada paso.",
     stepsLabel: "Los cuatro pasos",
     swipeHint: "Desliza para ver los cuatro pasos",
@@ -399,25 +407,25 @@ export const es = {
         key: "diagnostico",
         title: "Diagnóstico",
         body: "Una conversación para descubrir dónde se te van el tiempo y el dinero.",
-        deliverable: "Un mapa de tus procesos y de lo que más te está costando.",
+        deliverable: "Un mapa claro de cómo trabajas hoy y de lo que más te está costando.",
       },
       {
         key: "demo",
         title: "Demo personalizada",
-        body: "Construimos una versión funcional con tus procesos reales.",
+        body: "Armamos una versión que ya funciona, con tu forma real de trabajar.",
         deliverable: "Una demo que puedes usar antes de decidir.",
       },
       {
         key: "implementacion",
-        title: "Implementación por fases",
-        body: "Entregamos módulo por módulo, empezando por el que más te duele.",
-        deliverable: "Módulos funcionando, tus datos migrados y tu equipo capacitado.",
+        title: "Entrega por fases",
+        body: "Entregamos parte por parte, empezando por lo que más te urge.",
+        deliverable: "Cada parte funcionando, tu información pasada al sistema y tu equipo capacitado.",
       },
       {
         key: "crecimiento",
         title: "Crecemos contigo",
-        body: "Conectamos nuevos módulos cuando tu operación los necesita.",
-        deliverable: "Soporte, ajustes y nuevas automatizaciones.",
+        body: "Sumamos partes nuevas cuando tu negocio las necesita.",
+        deliverable: "Soporte, ajustes y nuevas tareas automáticas.",
       },
     ] as const,
   },
@@ -426,7 +434,7 @@ export const es = {
     title: "Hablas directamente con quienes construyen tu sistema.",
     /** The co-founders each lead a department (founders, 2026-12-18). No headcount is claimed. */
     intro:
-      "SYDANEX nace en Cali, Valle del Cauca, y la dirigen sus dos cofundadores. Quien te escucha en el diagnóstico es quien lidera la construcción de tu sistema y quien te acompaña después de la entrega.",
+      "SYDANEX nace en Cali y la dirigen sus dos cofundadores. La misma persona que te escucha en el diagnóstico dirige la construcción de tu sistema. Y te sigue acompañando después de la entrega.",
     photoPending: "Foto de {name} pendiente",
     photoAlt: "Retrato de {name}",
     card: {
@@ -444,8 +452,8 @@ export const es = {
         role: "Cofundador · CEO",
         department: "Dirección de Tecnología",
         areas: "Desarrollo de software, sistemas y automatizaciones",
-        bio: "Desarrollador de software con más de 4 años diseñando sistemas y automatizaciones para empresas.",
-        work: "Desde la Dirección de Tecnología lideramos la arquitectura y el desarrollo de cada sistema, y te presentamos la demo con tus procesos.",
+        bio: "Desarrollador de software. Lleva más de 4 años creando sistemas y automatizaciones para empresas.",
+        work: "Diseña y construye cada sistema. Es quien te muestra la demo con tus procesos.",
       },
       {
         key: "daniel",
@@ -462,22 +470,22 @@ export const es = {
   commitments: {
     title: "Lo que te prometemos.",
     items: [
-      { title: "El código y los datos son tuyos.", body: "Si un día decides irte, te llevas todo. Sin amarres." },
+      { title: "El sistema y tus datos quedan a tu nombre.", body: "Si un día decides irte, te llevas todo. Sin amarres." },
       { title: "Ves la demo antes de pagar.", body: "Decides con el sistema funcionando, no con una presentación." },
-      { title: "Entregamos por fases.", body: "Cada fase tiene alcance, fecha y precio acordados antes de empezar." },
+      { title: "Entregamos por fases.", body: "Antes de empezar cada fase, acordamos qué incluye, la fecha y el precio." },
       { title: "Te respondemos por WhatsApp en {whatsappReply}.", body: "Escríbenos y te contesta una persona del equipo." },
     ],
   },
 
   pricing: {
     title: "Cómo cobramos.",
-    intro: "No vendemos paquetes cerrados, porque cada empresa trabaja distinto. Esto es lo que siempre se cumple:",
+    intro: "No vendemos paquetes cerrados, porque cada negocio trabaja distinto. Esto es lo que siempre se cumple:",
     receiptTitle: "Así se ve un proyecto con nosotros",
     receiptNote: "Ejemplo ilustrativo",
     receipt: [
       { item: "Diagnóstico", value: "Sin costo" },
       { item: "Demo con tus procesos", value: "La ves antes de pagar" },
-      { item: "Fase 1: lo que más te duele", value: "Precio fijo" },
+      { item: "Fase 1: lo que más te urge", value: "Precio fijo" },
       { item: "Fases siguientes", value: "Precio fijo por fase" },
       { item: "Soporte y mejoras", value: "Mensual, opcional" },
     ],
@@ -485,13 +493,13 @@ export const es = {
     fromLabel: "Desde",
     factorsTitle: "Lo que mueve el precio",
     factors: [
-      "Cuántos módulos necesitas",
+      "Cuántas partes del sistema necesitas",
       "Cuántas personas lo van a usar",
       "Qué conexiones con otros programas hacen falta",
       "Cuántos datos hay que pasar desde Excel o cuadernos",
     ],
     rules: [
-      { title: "El diagnóstico no tiene costo.", body: "Sales con claridad sobre tu operación, aunque no trabajemos juntos." },
+      { title: "El diagnóstico no tiene costo.", body: "Sales con claridad sobre tu negocio, aunque no trabajemos juntos." },
       { title: "Pagas por fases.", body: "Nunca pagas todo el proyecto por adelantado." },
     ],
   },
@@ -501,37 +509,39 @@ export const es = {
     items: [
       {
         q: "¿Cuánto cuesta un sistema?",
-        a: "Depende de los módulos que necesitas, de cuántas personas lo van a usar y de los datos que hay que migrar. Después del diagnóstico recibes una propuesta por escrito, dividida por fases, con el precio de cada una.",
+        a: "Depende de cuántas partes necesitas, cuántas personas lo usarán y cuánta información hay que pasar al sistema. Después del diagnóstico te enviamos una propuesta por escrito, por fases, con el precio de cada una.",
       },
       {
         q: "¿Cuánto se demora?",
-        a: "La demo suele estar lista en {demoTime}. La implementación va por fases: {phaseTime}, según el alcance. Siempre sabes qué se entrega y cuándo.",
+        // {phaseTime} already ends in "por fase" (site.timings.implementacion), so it is not repeated here.
+        a: "La demo suele estar lista en {demoTime}. Después entregamos parte por parte: {phaseTime}, según lo que incluya cada una. Siempre sabes qué se entrega y cuándo.",
       },
       {
         q: "¿Tengo que pagar para ver la demo?",
-        a: "No. Primero ves la demo funcionando con tus procesos y después decides si seguimos.",
+        a: "No. Primero ves la demo funcionando con tu forma de trabajar y después decides si seguimos.",
       },
       {
         q: "¿El software queda a mi nombre?",
-        a: "Sí. El código y los datos son tuyos. Si algún día decides cambiar de proveedor, te entregamos todo.",
+        a: "Sí. El sistema y tus datos quedan a tu nombre, también el código (el programa en sí). Si algún día decides cambiar de proveedor, te entregamos todo.",
       },
       {
         q: "¿Se conecta con lo que ya uso?",
-        a: "Casi siempre empezamos importando tus archivos de Excel. Otras conexiones, como facturación electrónica o pasarelas de pago, las revisamos en el diagnóstico según lo que uses hoy.",
+        a: "Casi siempre empezamos pasando tus archivos de Excel al sistema. Si usas facturación electrónica o pagos en línea, lo revisamos en el diagnóstico.",
       },
       {
-        q: "¿Usan la API oficial de WhatsApp?",
-        a: "Sí. Trabajamos con la plataforma oficial de WhatsApp Business, así tu número no corre riesgo de bloqueo.",
+        q: "¿Usan el WhatsApp oficial para empresas?",
+        // No absolute "sin riesgo de bloqueo": the official API lowers the risk, Meta's rules still apply.
+        a: "Sí. Usamos la plataforma oficial de WhatsApp Business (su API, la conexión oficial para empresas). Eso reduce el riesgo de que bloqueen tu número, siempre que los mensajes sigan las reglas de WhatsApp.",
       },
       {
         // TODO(founders): confirm the backup frequency before saying "diarias".
         q: "¿Mis datos están seguros?",
-        a: "Todo viaja cifrado por HTTPS, hacemos copias de seguridad para que un error no borre tu operación y cada persona ve y edita solo lo que le corresponde, con roles y permisos. Tratamos los datos personales según la Ley 1581 de 2012.",
+        a: "Tu información viaja cifrada (HTTPS, el candado que ves en el navegador). Hacemos copias de seguridad para que un error no borre tu información. Cada persona ve y edita solo lo que le corresponde. Tratamos los datos personales según la Ley 1581 de 2012.",
       },
       {
         // TODO(founders): confirm the stack you actually use.
         q: "¿Con qué tecnología lo construyen?",
-        a: "Con TypeScript, React, Next.js, Node.js y PostgreSQL, y con la API oficial de WhatsApp Business para los mensajes.",
+        a: "Para los técnicos: usamos TypeScript, React, Next.js, Node.js y PostgreSQL, y la API oficial de WhatsApp Business para los mensajes.",
       },
       {
         q: "¿Solo trabajan en Cali?",
@@ -539,7 +549,7 @@ export const es = {
       },
       {
         q: "¿Qué pasa después de la entrega?",
-        a: "Seguimos contigo con soporte, ajustes y nuevos módulos cuando los necesites. El sistema crece con tu empresa sin rehacer lo que ya funciona.",
+        a: "Seguimos contigo con soporte, ajustes y partes nuevas cuando las necesites. El sistema crece con tu negocio sin rehacer lo que ya funciona.",
       },
     ],
   },
@@ -582,7 +592,7 @@ export const es = {
     },
     successTitle: "¡Listo, {name}!",
     successWhatsapp:
-      "Abrimos WhatsApp con tu mensaje escrito. Solo falta que le des enviar: te respondemos en {whatsappReply} y confirmamos tu cita en {responseTime}.",
+      "Abrimos WhatsApp con tu mensaje escrito. Solo falta que le des enviar. Te respondemos en {whatsappReply} y confirmamos tu cita en {responseTime}.",
     successBooking: "Abrimos el calendario con tus datos. Elige la hora que te quede mejor.",
     reopen: "¿No se abrió? Ábrelo aquí",
     close: "Cerrar",
@@ -627,22 +637,26 @@ export const es = {
     following: "Siguiendo tu pedido · capítulo {n}",
     arrived: "Tu pedido llegó · listo para la demo",
     /** One chapter per section (the client logos live inside the first screen). */
+    /**
+     * Same words as the header menu (nav.items). "proceso" holds both "Cómo trabajamos" (the steps)
+     * and "Precios"; the short form keeps the phone chapter list on one line per item.
+     */
     chapters: [
       { id: "inicio", label: "Inicio" },
-      { id: "dolores", label: "Dónde duele" },
-      { id: "demo", label: "El cambio" },
-      { id: "proceso", label: "Cómo trabajamos" },
+      { id: "dolores", label: "Qué hacemos" },
+      { id: "demo", label: "Demo" },
+      { id: "proceso", label: "Pasos y precios" },
       { id: "nosotros", label: "Equipo" },
       { id: "preguntas", label: "Preguntas" },
-      { id: "contacto", label: "Agenda" },
+      { id: "contacto", label: "Contacto" },
     ],
     payoff: {
       title: "Tu sistema está listo para la demo.",
       emptyTitle: "Tu demo empieza con una conversación.",
-      empty: "No tienes que elegir nada antes. En la cita vemos tu operación y armamos el sistema contigo.",
+      empty: "No tienes que elegir nada antes. En la cita vemos cómo trabajas y armamos el sistema contigo.",
       business: "Negocio",
       pain: "Lo que te frena",
-      modules: "Módulos",
+      modules: "Partes del sistema",
       day: "Tu día de ejemplo",
       noBusiness: "Sin definir",
       dayFull: "{saved} pedidos salvados y {hours} horas fuera del Excel",

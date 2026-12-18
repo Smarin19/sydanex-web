@@ -62,12 +62,10 @@ export default function AgendarPage() {
       <main id="contenido" tabIndex={-1} className="relative z-[var(--z-content)] outline-none">
         <div className="agendar-layout container-page grid gap-6 pb-12 pt-[calc(var(--header-h)+0.5rem)] md:gap-10 md:pb-20 md:pt-[calc(var(--header-h)+3rem)] lg:grid-cols-12 lg:items-start lg:gap-12">
           <div className="lg:col-span-5 lg:pt-6">
-            <p className="flex flex-wrap items-center gap-x-2 text-step--2 font-medium text-muted">
-              <span className="text-fg">{h.eyebrow}</span>
-              <span aria-hidden className="text-n-9">
-                ·
-              </span>
-              <span>{h.location}</span>
+            <p className="text-step--2 font-medium text-muted">
+              <span className="block text-fg">{h.eyebrow}</span>
+              <span className="sr-only">, </span>
+              <span className="mt-0.5 block">{h.location}</span>
             </p>
             <h1 className="agendar-title display-wide mt-2.5 text-step-2 font-[680] leading-[1.08] tracking-[-0.02em] text-fg md:mt-4 md:text-step-3">
               <span className="block">{h.titleLines[0]}</span>

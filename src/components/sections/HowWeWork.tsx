@@ -49,7 +49,8 @@ export function HowWeWork() {
 
         <div className="mt-10 grid gap-10 md:mt-16 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-5">
-            <h3 id="precios" className="font-display text-step-2 font-semibold text-fg">
+            {/* "Precios" in the menu lands here; the margin clears the header and the phone chapter strip. */}
+            <h3 id="precios" className="scroll-mt-12 font-display text-step-2 font-semibold text-fg">
               {pr.title}
             </h3>
             <p className="mt-2 max-w-[30rem] text-step--1 text-muted">{pr.intro}</p>

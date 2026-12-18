@@ -51,7 +51,7 @@ export const businessCopy = {
   groupLabel: "Tipo de negocio",
   demoTitle: "Así se vería un día en {noun}.",
   demoIntro:
-    "El mismo martes en {article}, contado dos veces: como se trabaja hoy y como se trabaja con un sistema conectado. Toca cada momento del día o reprodúcelo completo.",
+    "Un martes en {article}, contado dos veces: hoy, sin sistema, y con SYDANEX. Toca cada momento o mira el día completo.",
   contactIntro: "Agenda un diagnóstico sin costo para {noun}. Son dos pasos y toma menos de un minuto.",
   items: {
     tienda: { label: "Tienda", noun: "tu tienda", article: "una tienda", scenario: "tienda" },

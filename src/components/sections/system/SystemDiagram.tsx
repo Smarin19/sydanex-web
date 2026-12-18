@@ -291,12 +291,13 @@ function Variant({ layout, compact, selected, run, focus, className, openId, onT
                   weight={on ? "fill" : "regular"}
                   className={cn("shrink-0 transition-colors duration-[var(--dur-panel)]", on ? "text-touch" : "text-subtle")}
                 />
-                <span className="whitespace-nowrap">
-                  <span className={cn("block font-medium text-fg", compact ? "text-[0.8rem]" : "text-step--1")}>
+                <span>
+                  <span className={cn("block whitespace-nowrap font-medium text-fg", compact ? "text-[0.8rem]" : "text-step--1")}>
                     {s.modules[id].label}
                   </span>
+                  {/* The plain meaning (wide maps only; smaller maps show it in the panel below). */}
                   {!compact && (
-                    <span className="hidden text-[0.75rem] leading-tight text-subtle xl:block">{s.modules[id].detail}</span>
+                    <span className="hidden w-max max-w-[8rem] text-[0.75rem] leading-tight text-subtle xl:block">{s.modules[id].detail}</span>
                   )}
                 </span>
                 {on && (
@@ -472,7 +473,10 @@ export function SystemDiagram({ selected, run, focus = null }: Props) {
           )}
         >
           <div className="flex items-start justify-between gap-3">
-            <p className="font-display text-step-1 font-semibold text-fg">{s.modules[openId].label}</p>
+            <div>
+              <p className="font-display text-step-1 font-semibold text-fg">{s.modules[openId].label}</p>
+              <p className="mt-0.5 text-step--1 font-medium text-text">{s.modules[openId].detail}</p>
+            </div>
             <button
               type="button"
               onClick={() => close(true)}

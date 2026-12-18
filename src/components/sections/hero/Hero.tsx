@@ -32,12 +32,11 @@ export function Hero() {
     >
       <div className="container-page flex h-full flex-col pb-5 pt-[calc(var(--header-h)+1.1rem)] md:pb-7 md:pt-[calc(var(--header-h)+clamp(1.5rem,6svh,4.5rem))]">
         <div data-hero-copy className="hero-copy max-w-[40rem] md:max-w-[min(44rem,55%)]">
-          <p className="flex flex-wrap items-center gap-x-2 text-step--2 font-medium text-muted">
-            <span className="text-fg">{h.eyebrow}</span>
-            <span aria-hidden className="text-n-9">
-              ·
-            </span>
-            <span>{h.location}</span>
+          {/* What and for whom on one line, where on the next (a long list never leaves a dangling "·"). */}
+          <p className="text-step--2 font-medium text-muted">
+            <span className="block text-fg">{h.eyebrow}</span>
+            <span className="sr-only">, </span>
+            <span className="mt-0.5 block">{h.location}</span>
           </p>
           <h1 id="hero-title" className="display-wide mt-3 text-step-hero font-[680] tracking-[-0.025em] md:mt-5">
             <span className="block">{h.titleLines[0]}</span>

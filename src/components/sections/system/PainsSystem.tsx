@@ -144,6 +144,7 @@ export function PainsSystem() {
                   <FocusIcon aria-hidden size={22} weight="fill" className="shrink-0 text-accent" />
                   {s.modules[item.module].label}
                 </h3>
+                <p className="mt-1 text-step-0 font-medium text-fg">{s.modules[item.module].detail}</p>
                 <p className="mt-2 max-w-[38rem] text-step-0 text-text">{s.modules[item.module].does}</p>
                 <p className="mt-1.5 max-w-[38rem] text-step--1 text-muted">
                   <span className="font-semibold text-subtle">{s.panel.example}: </span>
