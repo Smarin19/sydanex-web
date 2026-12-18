@@ -266,6 +266,9 @@ export default function HeroScene({ signalsRef, active, onReady, onFail }: Scene
     const w = window.innerWidth;
     if (w >= 1280) return [16000, 1.75];
     if (w >= 768) return [11000, 1.75];
+    // Small phones (most traffic from Instagram/WhatsApp): the S is smaller there, so fewer
+    // particles keep the same density while cutting vertex work under CPU pressure.
+    if (w < 480) return [3600, 1.35];
     return [4500, 1.5];
   }, []);
 

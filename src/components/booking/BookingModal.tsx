@@ -16,6 +16,23 @@ type Props = { open: boolean; onOpenChange: (open: boolean) => void };
  */
 export default function BookingModal({ open, onOpenChange }: Props) {
   const desktop = useMediaQuery("(min-width: 48rem)");
+
+  // Phones: when the virtual keyboard opens (the visual viewport shrinks), keep the focused field
+  // visible inside the sheet's own scroller instead of leaving it under the keyboard.
+  useEffect(() => {
+    if (desktop || !open) return;
+    const vv = window.visualViewport;
+    const target = vv ?? window;
+    const onResize = () => {
+      const el = document.activeElement;
+      if (!(el instanceof HTMLElement) || !el.closest("[data-vaul-drawer]")) return;
+      if (!el.matches("input, textarea, select")) return;
+      requestAnimationFrame(() => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    };
+    target.addEventListener("resize", onResize);
+    return () => target.removeEventListener("resize", onResize);
+  }, [desktop, open]);
+
   return desktop ? (
     <CenterDialog open={open} onOpenChange={onOpenChange} />
   ) : (

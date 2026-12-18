@@ -19,10 +19,10 @@ export function Footer({ home = true }: { home?: boolean }) {
         </div>
         <nav aria-label={f.sectionsTitle} className="md:col-span-3">
           <h2 className="font-sans text-step--1 font-semibold text-fg">{f.sectionsTitle}</h2>
-          <ul className="mt-4 space-y-2.5">
+          <ul className="mt-2 grid grid-cols-2 gap-x-4 md:mt-4 md:block md:space-y-2.5">
             {copy.nav.items.map((item) => (
               <li key={item.href}>
-                <a href={href(item.href)} className="link-quiet text-step--1">
+                <a href={href(item.href)} className="link-quiet inline-flex min-h-11 items-center text-step--1 md:inline md:min-h-0">
                   {item.label}
                 </a>
               </li>

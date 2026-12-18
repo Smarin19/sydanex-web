@@ -172,10 +172,11 @@ export function DaySimulator() {
             type="button"
             onClick={reset}
             disabled={fired.length === 0}
-            className="btn min-h-11 px-3 text-muted hover:text-fg"
+            className="btn min-h-11 min-w-11 px-3 text-muted hover:text-fg"
           >
             <ArrowCounterClockwise aria-hidden size={16} />
-            {d.reset}
+            {/* Icon-only on the narrowest phones so play and reset share one row at 320px. */}
+            <span className="max-[22.4rem]:sr-only">{d.reset}</span>
           </button>
         </div>
       </div>

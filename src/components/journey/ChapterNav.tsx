@@ -111,7 +111,8 @@ export function ChapterStrip({ visible }: { visible: boolean }) {
           aria-controls={`${id}-list`}
           tabIndex={shown ? 0 : -1}
           onClick={() => setOpen((v) => !v)}
-          className="flex h-8 w-full items-center gap-2 text-left text-[0.75rem] font-medium text-muted"
+          // 32px strip, 44px hit area: the ::after reaches 6px into the header row and the page.
+          className="relative flex h-8 w-full items-center gap-2 text-left text-[0.75rem] font-medium text-muted after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-['']"
         >
           <span className="tabular font-mono text-accent-text">{num(current)}</span>
           <span className="text-fg">{chapters[current].label}</span>

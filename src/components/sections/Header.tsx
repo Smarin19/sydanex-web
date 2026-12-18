@@ -42,6 +42,20 @@ export function Header({ home = true }: Props) {
       if (e.key === "Escape") {
         setOpen(false);
         toggle.current?.focus();
+        return;
+      }
+      // Focus trap: Tab cycles between the close button and the menu's links/CTA.
+      if (e.key !== "Tab" || !toggle.current || !panel.current) return;
+      const items = [toggle.current, ...panel.current.querySelectorAll<HTMLElement>("a[href], button")];
+      const first = items[0];
+      const last = items[items.length - 1];
+      const inside = items.includes(document.activeElement as HTMLElement);
+      if (e.shiftKey && (document.activeElement === first || !inside)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (document.activeElement === last || !inside)) {
+        e.preventDefault();
+        first.focus();
       }
     };
     const onResize = () => window.innerWidth >= 1024 && setOpen(false);

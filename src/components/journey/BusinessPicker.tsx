@@ -1,36 +1,22 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { fmt } from "@/content";
 import { businessCopy as b, businessOrder } from "@/content/business";
 import type { BusinessId } from "@/content/types";
 import { haptic, setBusiness, useBusiness } from "@/lib/stores";
 import { cn } from "@/lib/cn";
-import { flyPulse, getThread } from "@/lib/choreo";
-
-/** Hero hand-off: the answer leaves the chip as "el pedido", lands on the thread and runs ahead. */
-function handToThread(chip: Element) {
-  const thread = getThread();
-  const start = thread?.point("inicio");
-  if (!thread || !start) return;
-  void flyPulse(chip, start).then(() => {
-    thread.ring("inicio");
-    thread.hint("inicio", "dolores");
-  });
-}
 
 /**
- * "¿Qué tipo de negocio tienes?": optional one-tap personalization. Native radios styled as chips
- * (arrow keys work, one tab stop). Phones get one horizontally scrollable row so the hero keeps its
- * height; wider screens wrap. The answer lives in a store + sessionStorage and adapts the examples.
+ * "¿Qué tipo de negocio tienes?": optional one-tap personalization, opened from BusinessSwitch.
+ * Native radios styled as chips (arrow keys work, one tab stop). Phones get one horizontally
+ * scrollable row; wider screens wrap. The answer lives in a store + sessionStorage and adapts the
+ * examples.
  */
-function Chips({ name, className, handoff }: { name: string; className?: string; handoff?: boolean }) {
+function Chips({ name, className }: { name: string; className?: string }) {
   const business = useBusiness();
-  const choose = (id: BusinessId, input: HTMLInputElement) => {
+  const choose = (id: BusinessId) => {
     haptic();
     setBusiness(id);
-    const chip = input.closest("label");
-    if (handoff && chip) handToThread(chip);
   };
   return (
     <div
@@ -54,7 +40,7 @@ function Chips({ name, className, handoff }: { name: string; className?: string;
               name={name}
               value={id}
               checked={on}
-              onChange={(e) => choose(id, e.currentTarget)}
+              onChange={() => choose(id)}
               className="sr-only"
             />
             <span
@@ -65,23 +51,6 @@ function Chips({ name, className, handoff }: { name: string; className?: string;
           </label>
         );
       })}
-    </div>
-  );
-}
-
-/** Hero version: question, hint and the chips, always visible (the selected chip shows the answer). */
-export function BusinessPicker({ className }: { className?: string }) {
-  const business = useBusiness();
-  const id = useId();
-  return (
-    <div className={className}>
-      <p id={`${id}-q`} className="text-step-0 font-medium text-fg">
-        {b.question}
-      </p>
-      <p aria-live="polite" className="mt-1 text-step--1 text-muted">
-        {business ? fmt(b.chosen, { noun: b.items[business].noun }) : b.hint}
-      </p>
-      <Chips name={`${id}-negocio`} className="mt-3" handoff />
     </div>
   );
 }

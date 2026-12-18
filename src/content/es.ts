@@ -10,7 +10,7 @@ export type SimArtifact =
 
 /**
  * All Spanish copy for the site. Neutral Latin American Spanish, tuteo, sentence case.
- * Placeholders in braces ({responseTime}, {pain}...) are filled at render time from site.ts.
+ * Placeholders in braces ({whatsappReply}, {pain}...) are filled at render time from site.ts.
  * To add English later: create en.ts with the same shape (type Messages) and switch in content/index.ts.
  */
 export const es = {
@@ -582,7 +582,7 @@ export const es = {
     },
     successTitle: "¡Listo, {name}!",
     successWhatsapp:
-      "Abrimos WhatsApp con tu mensaje escrito. Solo falta que le des enviar; te confirmamos la hora en {responseTime}.",
+      "Abrimos WhatsApp con tu mensaje escrito. Solo falta que le des enviar: te respondemos en {whatsappReply} y confirmamos tu cita en {responseTime}.",
     successBooking: "Abrimos el calendario con tus datos. Elige la hora que te quede mejor.",
     reopen: "¿No se abrió? Ábrelo aquí",
     close: "Cerrar",
@@ -602,6 +602,22 @@ export const es = {
       consent: "Autorizo el tratamiento de mis datos según la Ley 1581 de 2012.",
     },
     stickyNote: "Diagnóstico sin costo",
+  },
+
+  /**
+   * /agendar/: the one link for Instagram bios, ads and WhatsApp. The promise, key points and reply
+   * time are reused from hero/booking/founders; only the labels below are new.
+   */
+  agendar: {
+    meta: {
+      title: "Agenda tu cita · SYDANEX Tech Group",
+      description:
+        "Agenda un diagnóstico sin costo con SYDANEX en dos pasos. Primero ves tu sistema funcionando, después decides. Te respondemos por WhatsApp en {whatsappReply}.",
+    },
+    formTitle: "Agenda tu cita",
+    teamLabel: "Te atienden",
+    team: "{a} y {b}",
+    back: "Conocer SYDANEX",
   },
 
   /** "Sigue un pedido de principio a fin": chapters, the thread and the payoff before booking. */

@@ -47,8 +47,6 @@ export const businessOrder: readonly BusinessId[] = [
 
 export const businessCopy = {
   question: "¿Qué tipo de negocio tienes?",
-  hint: "Opcional. Adaptamos los ejemplos de la página a tu negocio.",
-  chosen: "Ejemplos para {noun}",
   change: "Cambiar",
   groupLabel: "Tipo de negocio",
   demoTitle: "Así se vería un día en {noun}.",

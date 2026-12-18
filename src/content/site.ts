@@ -33,11 +33,14 @@ export const site = {
     confirmed: true,
   },
   /**
-   * TODO(founders): a reply time the team can ALWAYS keep. Rendered in the copy as
-   * "Te respondemos en {responseTime}".
+   * Time to confirm the appointment after the visitor sends the booking request (booking
+   * confirmation). Founders, 2026-12-18. It never replaces `whatsappReply`, the first reply.
    */
-  responseTime: "menos de 24 horas hábiles",
-  /** First reply on WhatsApp. Confirmed by the founders 2026-12-18 ("Te respondemos por WhatsApp en ..."). */
+  responseTime: "menos de 2 horas hábiles",
+  /**
+   * First reply on WhatsApp (hero, booking confirmation, commitments, /agendar/). Confirmed by the
+   * founders 2026-12-18 ("Te respondemos por WhatsApp en ...").
+   */
   whatsappReply: "menos de 1 minuto",
   pricing: {
     /**

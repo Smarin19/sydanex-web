@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Hubot_Sans, Martian_Mono, Mona_Sans } from "next/font/google";
 import { BookingRoot } from "@/components/booking/BookingRoot";
 import { Backdrop } from "@/components/backdrop/Backdrop";
+import { HtmlFlags } from "@/components/providers/HtmlFlags";
 import { SmoothScroll } from "@/components/providers/SmoothScroll";
 import { copy, site } from "@/content";
 import { withBase } from "@/lib/base-path";
@@ -91,6 +92,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <script dangerouslySetInnerHTML={{ __html: bootScript }} />
       </head>
       <body className="font-sans text-text antialiased">
+        <HtmlFlags />
         <Backdrop />
         <SmoothScroll />
         {children}

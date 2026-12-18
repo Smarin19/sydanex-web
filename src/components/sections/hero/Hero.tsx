@@ -50,7 +50,7 @@ export function Hero() {
                 {h.cta}
               </BookingButton>
             </Magnetic>
-            <a href="#demo" className="link-quiet hidden items-center gap-1.5 text-step--1 font-medium md:inline-flex">
+            <a href="#demo" className="link-quiet hidden min-h-11 items-center gap-1.5 text-step--1 font-medium md:inline-flex">
               {h.secondaryCta}
               <ArrowDown aria-hidden size={15} weight="bold" />
             </a>

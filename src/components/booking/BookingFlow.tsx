@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useRef, useState, type ElementType, type FormEvent } from "react";
+import { useId, useRef, useState, type ElementType, type FormEvent, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Check, WhatsappLogo, X } from "@phosphor-icons/react";
 import { copy, fmt, site } from "@/content";
 import { painOrder } from "@/content/system";
@@ -33,6 +33,10 @@ type Props = {
   onClose?: () => void;
   /** Inline (final section) hides the title: the section heading already says it. */
   inline?: boolean;
+  /** Inline but titled (/agendar/): the flow is the page, so its title and intro stay visible. */
+  showTitle?: boolean;
+  /** A line under the intro, e.g. the WhatsApp reply promise on /agendar/. */
+  note?: ReactNode;
 };
 
 /**
@@ -40,7 +44,7 @@ type Props = {
  * with the data as query params, or WhatsApp with a prefilled message when no booking page exists.
  * Pain and "Incluir en mi demo" modules are shared stores, so choices made on the page carry over.
  */
-export function BookingFlow({ TitleAs = "h2", titleId, onClose, inline = false }: Props) {
+export function BookingFlow({ TitleAs = "h2", titleId, onClose, inline = false, showTitle = !inline, note }: Props) {
   const b = copy.booking;
   const [pain, setPain] = usePain();
   const [modules, toggleModule] = useDemoModules();
@@ -144,12 +148,13 @@ export function BookingFlow({ TitleAs = "h2", titleId, onClose, inline = false }
 
   return (
     <div ref={root}>
-      <div className={cn("flex items-start justify-between gap-4", inline && "sr-only")}>
+      <div className={cn("flex items-start justify-between gap-4", !showTitle && "sr-only")}>
         <div>
           <TitleAs id={titleId} className="display-wide text-step-3 font-[680] tracking-[-0.02em] text-fg">
             {b.title}
           </TitleAs>
           <p className="mt-2 text-step--1 text-muted">{b.intro}</p>
+          {note}
         </div>
         {onClose && (
           <button
@@ -164,7 +169,7 @@ export function BookingFlow({ TitleAs = "h2", titleId, onClose, inline = false }
       </div>
 
       {step !== "done" && (
-        <div className={cn("flex items-center gap-3", inline ? "" : "mt-6")} aria-hidden>
+        <div className={cn("flex items-center gap-3", showTitle && "mt-6")} aria-hidden>
           <span className="font-mono text-step--2 uppercase tracking-[0.12em] text-accent-text">
             {fmt(b.step, { n: step })}
           </span>
@@ -378,7 +383,7 @@ export function BookingFlow({ TitleAs = "h2", titleId, onClose, inline = false }
           <p role="status" className="mt-3 text-step-0 text-muted">
             {result.kind === "booking"
               ? b.successBooking
-              : fmt(b.successWhatsapp, { responseTime: site.responseTime })}
+              : fmt(b.successWhatsapp, { whatsappReply: site.whatsappReply, responseTime: site.responseTime })}
           </p>
           <a
             href={result.url}

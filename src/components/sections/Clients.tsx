@@ -66,7 +66,7 @@ export function Clients() {
               aria-pressed={localPause}
               aria-label={localPause ? copy.clients.play : copy.clients.pause}
               onClick={() => setLocalPause((v) => !v)}
-              className="-my-2 hidden size-11 shrink-0 place-items-center rounded-[var(--radius-control)] text-subtle transition-colors duration-[var(--dur-hover)] hover:bg-raised hover:text-fg motion-safe:grid md:size-9"
+              className="-my-2 hidden size-11 shrink-0 place-items-center rounded-[var(--radius-control)] text-subtle transition-colors duration-[var(--dur-hover)] hover:bg-raised hover:text-fg motion-safe:grid"
             >
               {localPause ? (
                 <Play size={14} weight="fill" aria-hidden />

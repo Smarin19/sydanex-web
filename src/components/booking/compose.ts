@@ -11,7 +11,7 @@ export type BookingRequest = {
   time: TimeSlot;
   pain: PainId;
   modules: readonly ModuleId[];
-  /** Business type picked at the hero (null = unanswered). */
+  /** Business type picked with BusinessSwitch (null = unanswered). */
   business?: BusinessId | null;
   /** What the visitor saw in the page's simulated day, already phrased (see daySummary). */
   day?: string | null;

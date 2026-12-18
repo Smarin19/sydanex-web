@@ -152,6 +152,12 @@
     text-rendering: optimizeLegibility;
     scrollbar-color: var(--color-n-7) var(--color-n-1);
   }
+  /* Phones: focus and scroll-into-view stop above the sticky booking bar, never under it. */
+  @media (max-width: 47.99rem) {
+    html {
+      scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+    }
+  }
   body {
     font-family: var(--font-sans);
     font-size: var(--text-step-0);
@@ -450,12 +456,14 @@ html[data-js]:not([data-preloader="skip"]):not([data-intro="done"]) [data-logo-a
 
 /* Hero: the headline is painted on the first frame and never hidden (it is the LCP element).
  * The scroll track only exists when the particle story can play. */
+/* Track length sets the pace of the chaos -> S assembly (e76d5b4 values: the official S crossfades in
+   at the end of the convergence, before the exit fade starts at the end of the track). */
 .hero-track {
-  height: 172svh;
+  height: 190svh;
 }
 @media (max-width: 47.99rem) {
   .hero-track {
-    height: 146svh;
+    height: 165svh;
   }
 }
 .hero-static-mark {
@@ -1989,6 +1997,11 @@ html:has(.booking-dialog[open]) {
   .cmp-row[data-on] .cmp-pair {
     transform: translate3d(0, 0, 0) rotateZ(0deg) rotateY(180deg);
   }
+  /* The row-wide toggle must sit above the transformed card, or a tap on the card hits the face
+     instead and nothing flips (the card is what people tap). */
+  .cmp-toggle {
+    z-index: 2;
+  }
   .cmp-after {
     transform: rotateY(180deg);
   }
@@ -2315,5 +2328,19 @@ html:has(.booking-dialog[open]) {
 @media (prefers-reduced-motion: reduce) {
   .map-nodes > li {
     transform: none;
+  }
+}
+
+/* ── /agendar/ on landscape phones: promise and form side by side, so the flow starts in the
+   first screen instead of below a full-height headline. ── */
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 63.99rem) {
+  .agendar-layout {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: start;
+    gap: 1.5rem;
+    padding-top: calc(var(--header-h) + 0.25rem);
+  }
+  .agendar-layout .agendar-title {
+    font-size: var(--text-step-2);
   }
 }

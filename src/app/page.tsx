@@ -28,7 +28,7 @@ export default function HomePage() {
     <>
       <Preloader line={copy.preloader.line} />
       <Header />
-      <main id="contenido" tabIndex={-1} className="relative outline-none">
+      <main id="contenido" tabIndex={-1} className="relative overflow-x-clip outline-none">
         <Hero />
         <Clients />
         <PainsSystem />
