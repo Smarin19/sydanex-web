@@ -1,4 +1,4 @@
-import type { ModuleId, PainId, TimeSlot } from "./types";
+import type { ModuleId, PainId, ScenarioId, TimeSlot } from "./types";
 import type { SimEventId, SimNode } from "./simulator";
 
 /** A piece of the "sin sistema" pile in the day simulator. */
@@ -140,6 +140,8 @@ export const es = {
       "Arma tu sistema con las partes que necesitas hoy. Todas usan la misma información. Así, lo que hacemos primero no se rehace cuando sumas lo siguiente.",
     legend: "¿Qué quieres resolver primero?",
     diagramLabel: "Mapa de módulos. Toca una parte para sumarla a tu sistema o quitarla.",
+    /** Shown on the WhatsApp tile while the map camera starts close on it (decorative). */
+    cameraMessage: "Nuevo mensaje de un cliente",
     demoTitle: "Tu demo incluiría",
     modulesTitle: "Partes del sistema",
     hint: "Toca las partes del mapa para armar tu sistema y pruébalo con un pedido.",
@@ -276,6 +278,25 @@ export const es = {
       "Un martes en una distribuidora, contado dos veces: hoy, sin sistema, y con SYDANEX. Toca cada momento o mira el día completo.",
     badge: "Ejemplo ilustrativo",
     business: "Distribuidora ficticia, cifras de ejemplo",
+    /** The first moment of the day as the customer sees it: their message, "escribiendo…", the reply. */
+    chat: {
+      caption: "Así le llega la respuesta a tu cliente",
+      business: "Tu negocio",
+      online: "en línea",
+      typing: "escribiendo…",
+      customer: "Tu cliente",
+      replyMeta: "1 minuto después",
+      inside: "Mientras tanto, en tu sistema:",
+      skip: "Toca para ver la respuesta completa",
+      replay: "Ver de nuevo",
+      replies: {
+        distribuidora: "¡Buenos días! Sí, te despachamos los 12 bultos mañana. Ya quedaron reservados en bodega y aquí te envío la factura.",
+        tienda: "¡Hola! Sí, te la separo. La chaqueta negra talla M queda apartada para las 5. Aquí te envío la foto y el precio.",
+        restaurante: "¡Hola! Claro, 4 almuerzos ejecutivos para la 1. Aquí te envío el menú y el total.",
+        servicios: "¡Buenos días! Sí, hay cita el jueves. Aquí te envío los horarios libres para que elijas.",
+        fabrica: "¡Buenas! Sí, las fabricamos. Aquí te envío la cotización de las 30 sillas.",
+      } satisfies Record<ScenarioId, string>,
+    },
     play: "Ver un día completo",
     pause: "Pausar",
     replay: "Ver el día de nuevo",

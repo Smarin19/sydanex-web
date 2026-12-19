@@ -10,6 +10,7 @@ import { haptic, noteJourney, sequenceActivity, setDemoModules, useDemoModules, 
 import { flyPulse, getThread } from "@/lib/choreo";
 import { stagger } from "@/lib/motion";
 import { RevealHeading } from "@/components/ui/RevealHeading";
+import { TypeOnView } from "@/components/ui/TypedText";
 import { ScenarioText } from "@/components/journey/ScenarioText";
 import { BusinessSwitch } from "@/components/journey/BusinessPicker";
 import { moduleIcons } from "./module-icons";
@@ -33,6 +34,7 @@ export function PainsSystem() {
   const [picked, setPicked] = useState<PainItem["key"] | "all" | null>(null);
   const [run, setRun] = useState<TestRun | null>(null);
   const [light, setLight] = useState<TestRun | null>(null);
+  const [zoom, setZoom] = useState<{ id: number; module: ModuleId } | null>(null);
   const hintTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const answer = useRef<HTMLHeadingElement>(null);
   const { scenario } = useScenario();
@@ -45,13 +47,15 @@ export function PainsSystem() {
 
   useEffect(() => () => clearTimeout(hintTimer.current), []);
 
-  const load = (pain: PainId, from: Element | null) => {
+  const load = (pain: PainId, from: Element | null, solver?: ModuleId) => {
     haptic();
     noteJourney({ painPicked: true });
     setPain(pain);
     const next = pain === "all" ? modules : painMap[pain].modules;
     setDemoModules(next);
     setRun(null);
+    // The map camera pushes in on the module that solves it, then pulls back to its connections.
+    setZoom((cur) => (solver ? { id: (cur?.id ?? 0) + 1, module: solver } : null));
     // Hand-off: the picked pain travels to the answer, and its modules light along their flows.
     if (from && answer.current) void flyPulse(from, answer.current, { arc: 0.1 });
     setLight((cur) => ({ id: (cur?.id ?? 1000) + 1, path: testOrder.filter((m) => next.includes(m)), step: stagger.flow }));
@@ -105,7 +109,7 @@ export function PainsSystem() {
                       checked={on}
                       onChange={(e) => {
                         setPicked(it.key);
-                        load(it.pain, e.currentTarget.closest("label"));
+                        load(it.pain, e.currentTarget.closest("label"), it.module);
                       }}
                       className="sr-only"
                     />
@@ -207,13 +211,17 @@ export function PainsSystem() {
           {/* The map and its cable stay visible and animated at all times (founders, 2026-12-18). */}
           <div className="order-2 lg:order-1">
             <p className="mb-3 text-step--1 font-medium text-muted">{s.title}</p>
-            <SystemDiagram selected={shown} run={run ?? light} focus={focus} />
+            <SystemDiagram selected={shown} run={run ?? light} focus={focus} zoom={zoom} />
           </div>
         </div>
 
-        <p className="font-display text-step-2 font-[620] leading-[1.15] tracking-[-0.015em] lg:col-span-12">
-          <span className="text-muted">{p.closing[0]}</span> <span className="text-accent-text">{p.closing[1]}</span>
-        </p>
+        <TypeOnView
+          className="font-display text-step-2 font-[620] leading-[1.15] tracking-[-0.015em] lg:col-span-12"
+          parts={[
+            { text: p.closing[0], className: "text-muted" },
+            { text: p.closing[1], className: "text-accent-text" },
+          ]}
+        />
       </div>
     </section>
   );

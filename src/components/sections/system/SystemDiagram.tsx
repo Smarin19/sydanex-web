@@ -137,6 +137,8 @@ type Props = {
   run: TestRun | null;
   /** The module that solves the pain the visitor picked: ringed in cyan. */
   focus?: ModuleId | null;
+  /** A pick to explain: the camera pushes in on this module, holds, and pulls back (new id = new push). */
+  zoom?: { id: number; module: ModuleId } | null;
 };
 
 type VariantProps = Props & {
@@ -332,6 +334,14 @@ function Variant({ layout, compact, selected, run, focus, className, openId, onT
           );
         })}
       </ul>
+      {/* The camera starts close on WhatsApp with a message arriving (decorative, scroll-linked). */}
+      <span
+        aria-hidden
+        className="map-cam-msg"
+        style={{ left: `${(layout.nodes.whatsapp[0] / layout.w) * 100}%`, top: `${(layout.nodes.whatsapp[1] / layout.h) * 100}%` }}
+      >
+        {s.cameraMessage}
+      </span>
     </div>
   );
 }
@@ -342,12 +352,51 @@ function Variant({ layout, compact, selected, run, focus, className, openId, onT
  * node: on wide screens it docks in the empty lower-left corner of the map, on phones it expands
  * inline right below the map (never over it). Two layouts toggled with CSS (no hydration switch).
  */
-export function SystemDiagram({ selected, run, focus = null }: Props) {
+export function SystemDiagram({ selected, run, focus = null, zoom = null }: Props) {
   const s = copy.system;
   const [, toggle] = useDemoModules();
   const [openId, setOpenId] = useState<ModuleId | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
+  const lens = useRef<HTMLDivElement>(null);
+  const push = useRef<Animation | null>(null);
+
+  /*
+   * Explain a pick like a person with a screen: push in on the module that solves the pain, hold while
+   * it rings, then pull back so its connections show. WAAPI on one wrapper (transform only), on the
+   * shared curves. Interruptible: a new pick starts from wherever the camera is. Skipped when the map
+   * is mostly off screen, with reduced motion and with "Pausar movimiento".
+   */
+  useEffect(() => {
+    const el = lens.current;
+    if (!zoom || !el || prefersReducedMotion() || motionPausedStore.get()) return;
+    const r = el.getBoundingClientRect();
+    const visible = Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0);
+    if (visible < r.height * 0.6) return;
+    const layout = window.matchMedia("(min-width: 40rem)").matches ? wide : narrow;
+    const [x, y] = layout.nodes[zoom.module];
+    const px = x / layout.w;
+    const py = y / layout.h;
+    // Bring the module most of the way to the centre while scaling around it.
+    const close = `translate(${((0.5 - px) * 55).toFixed(2)}%, ${((0.5 - py) * 55).toFixed(2)}%) scale(1.42)`;
+    const from = getComputedStyle(el).transform;
+    push.current?.cancel();
+    el.style.transformOrigin = `${(px * 100).toFixed(2)}% ${(py * 100).toFixed(2)}%`;
+    const inMs = dur.flight;
+    const hold = 900;
+    const outMs = dur.reveal;
+    const total = inMs + hold + outMs;
+    push.current = el.animate(
+      [
+        { transform: from === "none" ? "none" : from, easing: ease.inOut },
+        { transform: close, offset: inMs / total },
+        { transform: close, offset: (inMs + hold) / total, easing: ease.inOut },
+        { transform: "none" },
+      ],
+      { duration: total },
+    );
+  }, [zoom]);
+  useEffect(() => () => push.current?.cancel(), []);
   const { scenario } = useScenario();
 
   /** The visible button for a module (one per layout; only one layout is displayed). */
@@ -456,8 +505,15 @@ export function SystemDiagram({ selected, run, focus = null }: Props) {
   const included = openId ? selected.includes(openId) : false;
   return (
     <div ref={root} className="system-map relative" data-visible={seen} data-live={live || undefined}>
-      <Variant {...shared} layout={wide} className="hidden sm:block" />
-      <Variant {...shared} layout={narrow} compact className="sm:hidden" />
+      {/* Camera: clip > scroll pull-back (CSS view timeline) > pick push-in (WAAPI) > the map. */}
+      <div className="map-camera-clip">
+        <div className="map-camera">
+          <div ref={lens} className="map-lens">
+            <Variant {...shared} layout={wide} className="hidden sm:block" />
+            <Variant {...shared} layout={narrow} compact className="sm:hidden" />
+          </div>
+        </div>
+      </div>
 
       {openId && (
         <div

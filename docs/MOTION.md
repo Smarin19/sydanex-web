@@ -153,3 +153,26 @@ GSAP no longer uses look-alike `expo.out` or `power2` curves. Scrubbed tweens us
 - **Comparison**: each row turns when it reaches 64% of the viewport and turns back on scroll up (ScrollTrigger callbacks, CSS transitions). Wide: "Antes" recedes (rotateY 18deg, back 36px), the arrow line fills, "Con SYDANEX" swings forward from -34deg and lights. Phones: the card flips on Y. The side cable lights down to the last turned row; the last one fires the thread hint toward "Cómo trabajamos".
 - **Demo panel**: tilts into place on scroll entry (ends flat), the glass plate behind it follows a fine pointer a few pixels; phones flat.
 - **Client marquee**: 46 s per set, linear, translate exactly one set (-25% of a 4-set track).
+
+## 7. Camera and typing (research 07, atomchat, 2026-12-19)
+
+- **Map camera** (`SystemDiagram.tsx`, `.map-camera-*` in globals.css): clip > camera > lens > map.
+  The camera starts close on WhatsApp (scale 2.1 wide / 1.7 phones, origin on the WhatsApp tile) with a
+  decorative "Nuevo mensaje de un cliente" bubble, and pulls back to the whole system over the named view
+  timeline `--mapcam` (`entry 0%` to `cover 46%`): scroll-linked, reversible, compositor only. The cable,
+  lights and sparks live inside it, so they stay intact. Firefox (no view timelines), reduced motion and
+  "Pausar movimiento": flat, no bubble.
+- **Pick push-in**: picking a pain pushes the lens in on the module that solves it (scale 1.42, the module
+  moved 55% of the way to the centre), holds 900ms while it rings, and pulls back (`dur.flight` in,
+  `dur.reveal` out, `ease.inOut`, WAAPI). A new pick restarts from the current transform. Skipped when
+  less than 60% of the map is on screen, with reduced motion and with "Pausar movimiento". The lens
+  carries the `perspective` the leaning plane needs.
+- **Live chat** (`demo/LiveChat.tsx`, next to the "Mira el cambio" intro): the scenario's first message
+  arrives (260ms out), "escribiendo…" in the header and three dots (from 900ms), the reply types itself
+  from 2.4s, then the modules that updated light one by one (`stagger.flow` x2). Once per view at 45%
+  visible; tap skips; scrolling away, "Pausar movimiento" and reduced motion show it complete; "Ver de
+  nuevo" replays. Copy in `es.ts` (`demo.chat`), per scenario, labelled "Ejemplo ilustrativo".
+- **TypedText / TypeOnView** (`ui/TypedText.tsx`): per word, cadence 45ms + 22ms per letter, +130ms after
+  a comma, +260ms after a full stop; words keep their place and fade in (120ms out), a 2px cyan caret
+  follows the last word. Full text always in an sr-only span. Used only for the chat reply and the
+  "¿Te suena?" closing line (fires on the pulse line). Body text still never animates.
